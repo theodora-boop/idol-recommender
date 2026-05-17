@@ -1,0 +1,1823 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>아이돌 추천 — 취향대로 찾아보기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link
+  href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap"
+  rel="stylesheet"
+/>
+<style>
+  :root {
+    --bg: #ffffff;
+    --surface: #fafafa;
+    --border: #ececec;
+    --text: #111111;
+    --sub: #6b6b6b;
+    --mute: #a8a8a8;
+    --point: #ff4d6d;
+    --point-soft: #ffe6ec;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(0, 0, 0, 0.05);
+
+    --c-charisma: linear-gradient(135deg, #1f1f1f, #ff4d6d);
+    --c-cute: linear-gradient(135deg, #ffd6e8, #ff9ec1);
+    --c-fresh: linear-gradient(135deg, #d9f1ff, #8ec9ff);
+    --c-dreamy: linear-gradient(135deg, #e6dcff, #b8a6ff);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Segoe UI",
+      sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.5;
+  }
+  a { color: inherit; }
+  button { font-family: inherit; cursor: pointer; }
+
+  /* ========== Header ========== */
+  header {
+    padding: 56px 24px 24px;
+    text-align: center;
+    border-bottom: 1px solid var(--border);
+  }
+  header .badge {
+    display: inline-block;
+    font-size: 12px;
+    letter-spacing: 0.12em;
+    color: var(--point);
+    background: var(--point-soft);
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-weight: 500;
+    margin-bottom: 14px;
+  }
+  header h1 {
+    margin: 0 0 8px;
+    font-size: 32px;
+    font-weight: 900;
+    letter-spacing: -0.02em;
+  }
+  header p {
+    margin: 0 auto;
+    max-width: 520px;
+    font-size: 14px;
+    color: var(--sub);
+  }
+
+  /* ========== Filter bar ========== */
+  .filter-wrap {
+    position: sticky;
+    top: 0;
+    background: var(--bg);
+    z-index: 10;
+    border-bottom: 1px solid var(--border);
+    padding: 18px 24px 14px;
+  }
+  .search {
+    position: relative;
+    max-width: 640px;
+    margin: 0 auto 14px;
+  }
+  .search input {
+    width: 100%;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 14px 12px 42px;
+    font-size: 14px;
+    font-family: inherit;
+    background: var(--surface);
+    outline: none;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .search input:focus {
+    border-color: var(--point);
+    background: #fff;
+  }
+  .search svg {
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 16px;
+    height: 16px;
+    color: var(--mute);
+  }
+  .filter-groups {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+  .filter-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .filter-row .label {
+    min-width: 72px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--sub);
+    letter-spacing: 0.04em;
+  }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid var(--border);
+    background: #fff;
+    color: var(--text);
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 500;
+    transition: all 0.12s ease;
+    user-select: none;
+  }
+  .chip:hover { border-color: #cfcfcf; }
+  .chip.active {
+    background: var(--text);
+    color: #fff;
+    border-color: var(--text);
+  }
+  .filter-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    max-width: 1200px;
+    margin: 12px auto 0;
+    font-size: 13px;
+    color: var(--sub);
+  }
+  .reset-btn {
+    border: none;
+    background: transparent;
+    color: var(--point);
+    font-size: 13px;
+    font-weight: 600;
+    padding: 6px 10px;
+    border-radius: 8px;
+    transition: background 0.15s;
+  }
+  .reset-btn:hover { background: var(--point-soft); }
+  .count strong { color: var(--text); }
+
+  /* ========== Grid ========== */
+  .grid-wrap {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 28px 24px 80px;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 16px;
+  }
+  .card {
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: #fff;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.15s ease, box-shadow 0.15s ease,
+      border-color 0.15s ease;
+  }
+  .card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow);
+    border-color: #e1e1e1;
+  }
+  .thumb {
+    aspect-ratio: 4 / 3;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: rgba(255, 255, 255, 0.95);
+    font-size: 44px;
+    font-weight: 900;
+    letter-spacing: -0.04em;
+    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+  }
+  .thumb.charisma { background: var(--c-charisma); }
+  .thumb.cute { background: var(--c-cute); }
+  .thumb.fresh { background: var(--c-fresh); }
+  .thumb.dreamy { background: var(--c-dreamy); }
+  .body {
+    padding: 14px 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .name-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .name { font-size: 16px; font-weight: 700; letter-spacing: -0.01em; }
+  .age { font-size: 12px; color: var(--sub); white-space: nowrap; }
+  .group {
+    font-size: 12px;
+    color: var(--sub);
+    font-weight: 500;
+  }
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+  .tag {
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--sub);
+    border: 1px solid var(--border);
+  }
+  .tag.point {
+    background: var(--point-soft);
+    color: var(--point);
+    border-color: transparent;
+  }
+  .tag.gender-m { color: #2c6ef2; background: #e8efff; border-color: transparent; }
+  .tag.gender-f { color: #d6336c; background: #ffe3ee; border-color: transparent; }
+
+  /* ========== Empty ========== */
+  .empty {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 80px 24px;
+    color: var(--sub);
+  }
+  .empty .emoji { font-size: 32px; margin-bottom: 12px; }
+
+  /* ========== Footer ========== */
+  footer {
+    text-align: center;
+    padding: 24px;
+    color: var(--mute);
+    font-size: 12px;
+    border-top: 1px solid var(--border);
+  }
+
+  @media (max-width: 640px) {
+    header { padding: 36px 18px 18px; }
+    header h1 { font-size: 24px; }
+    .filter-wrap { padding: 14px 16px 10px; }
+    .filter-row .label { min-width: 100%; margin-bottom: 2px; }
+    .grid-wrap { padding: 20px 16px 60px; }
+    .grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
+    .thumb { font-size: 36px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <span class="badge">IDOL RECOMMENDER</span>
+  <h1>당신 취향의 아이돌, 어디 있을까?</h1>
+  <p>성별 · 포지션 · 그룹 컨셉 · 얼굴상으로 골라보세요. K-POP 활동 멤버 1031명(보이그룹 531 · 걸그룹 500)이 들어있어요.</p>
+</header>
+
+<section class="filter-wrap">
+  <div class="search">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+      stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="11" cy="11" r="8"></circle>
+      <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+    </svg>
+    <input id="search" type="text" placeholder="이름 또는 그룹명으로 검색…" autocomplete="off" />
+  </div>
+
+  <div class="filter-groups">
+    <div class="filter-row" data-group="gender">
+      <span class="label">성별</span>
+      <button class="chip" data-value="남">남자</button>
+      <button class="chip" data-value="여">여자</button>
+    </div>
+    <div class="filter-row" data-group="position">
+      <span class="label">포지션</span>
+      <button class="chip" data-value="보컬">보컬</button>
+      <button class="chip" data-value="댄스">댄스</button>
+      <button class="chip" data-value="랩">랩</button>
+    </div>
+    <div class="filter-row" data-group="concept">
+      <span class="label">그룹 컨셉</span>
+      <button class="chip" data-value="카리스마">카리스마</button>
+      <button class="chip" data-value="귀여움">귀여움</button>
+      <button class="chip" data-value="청량">청량</button>
+      <button class="chip" data-value="몽환">몽환</button>
+    </div>
+    <div class="filter-row" data-group="face">
+      <span class="label">얼굴상</span>
+      <button class="chip" data-value="강아지상">강아지상</button>
+      <button class="chip" data-value="고양이상">고양이상</button>
+      <button class="chip" data-value="토끼상">토끼상</button>
+      <button class="chip" data-value="기타">기타</button>
+    </div>
+  </div>
+
+  <div class="filter-footer">
+    <span class="count"><strong id="count">0</strong>명 추천 중</span>
+    <button class="reset-btn" id="reset">필터 전체 초기화</button>
+  </div>
+</section>
+
+<div class="grid-wrap">
+  <div class="grid" id="grid"></div>
+</div>
+
+<footer>© 2026 Idol Recommender · 데이터는 팬덤 통념을 기반으로 한 참고용입니다.</footer>
+
+<script>
+/* ============================================================
+ * 아이돌 데이터 (~203명)
+ * 필드: name / group / gender(남|여) / age / positions[] / concept / face
+ * concept: 카리스마 | 귀여움 | 청량 | 몽환
+ * face: 강아지상 | 고양이상 | 토끼상 | 기타
+ * ============================================================ */
+const IDOLS = [
+  // ===== BTS =====
+  { name: "RM", group: "BTS", gender: "남", age: 32, positions: ["랩"], concept: "카리스마", face: "기타" },
+  { name: "진", group: "BTS", gender: "남", age: 34, positions: ["보컬"], concept: "카리스마", face: "토끼상" },
+  { name: "슈가", group: "BTS", gender: "남", age: 33, positions: ["랩"], concept: "카리스마", face: "고양이상" },
+  { name: "제이홉", group: "BTS", gender: "남", age: 32, positions: ["랩","댄스"], concept: "카리스마", face: "강아지상" },
+  { name: "지민", group: "BTS", gender: "남", age: 31, positions: ["보컬","댄스"], concept: "카리스마", face: "고양이상" },
+  { name: "뷔", group: "BTS", gender: "남", age: 31, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "정국", group: "BTS", gender: "남", age: 29, positions: ["보컬","댄스"], concept: "카리스마", face: "토끼상" },
+
+  // ===== EXO =====
+  { name: "시우민", group: "EXO", gender: "남", age: 36, positions: ["보컬","댄스"], concept: "카리스마", face: "고양이상" },
+  { name: "수호", group: "EXO", gender: "남", age: 35, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "레이", group: "EXO", gender: "남", age: 35, positions: ["보컬","댄스"], concept: "카리스마", face: "강아지상" },
+  { name: "백현", group: "EXO", gender: "남", age: 34, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "첸", group: "EXO", gender: "남", age: 34, positions: ["보컬"], concept: "카리스마", face: "고양이상" },
+  { name: "찬열", group: "EXO", gender: "남", age: 34, positions: ["랩"], concept: "카리스마", face: "강아지상" },
+  { name: "디오", group: "EXO", gender: "남", age: 33, positions: ["보컬"], concept: "카리스마", face: "기타" },
+  { name: "카이", group: "EXO", gender: "남", age: 32, positions: ["댄스"], concept: "카리스마", face: "고양이상" },
+  { name: "세훈", group: "EXO", gender: "남", age: 32, positions: ["댄스"], concept: "카리스마", face: "고양이상" },
+
+  // ===== SEVENTEEN =====
+  { name: "에스쿱스", group: "SEVENTEEN", gender: "남", age: 31, positions: ["랩"], concept: "청량", face: "강아지상" },
+  { name: "정한", group: "SEVENTEEN", gender: "남", age: 31, positions: ["보컬"], concept: "청량", face: "고양이상" },
+  { name: "조슈아", group: "SEVENTEEN", gender: "남", age: 31, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "준", group: "SEVENTEEN", gender: "남", age: 30, positions: ["댄스"], concept: "청량", face: "고양이상" },
+  { name: "호시", group: "SEVENTEEN", gender: "남", age: 30, positions: ["댄스"], concept: "청량", face: "강아지상" },
+  { name: "원우", group: "SEVENTEEN", gender: "남", age: 30, positions: ["랩"], concept: "청량", face: "고양이상" },
+  { name: "우지", group: "SEVENTEEN", gender: "남", age: 30, positions: ["보컬"], concept: "청량", face: "기타" },
+  { name: "도겸", group: "SEVENTEEN", gender: "남", age: 29, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "민규", group: "SEVENTEEN", gender: "남", age: 29, positions: ["랩"], concept: "청량", face: "강아지상" },
+  { name: "디에잇", group: "SEVENTEEN", gender: "남", age: 29, positions: ["댄스"], concept: "청량", face: "기타" },
+  { name: "승관", group: "SEVENTEEN", gender: "남", age: 28, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "버논", group: "SEVENTEEN", gender: "남", age: 28, positions: ["랩"], concept: "청량", face: "기타" },
+  { name: "디노", group: "SEVENTEEN", gender: "남", age: 27, positions: ["댄스"], concept: "청량", face: "강아지상" },
+
+  // ===== Stray Kids =====
+  { name: "방찬", group: "Stray Kids", gender: "남", age: 29, positions: ["랩","보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "리노", group: "Stray Kids", gender: "남", age: 28, positions: ["댄스"], concept: "카리스마", face: "고양이상" },
+  { name: "창빈", group: "Stray Kids", gender: "남", age: 27, positions: ["랩"], concept: "카리스마", face: "기타" },
+  { name: "현진", group: "Stray Kids", gender: "남", age: 26, positions: ["댄스"], concept: "카리스마", face: "고양이상" },
+  { name: "한", group: "Stray Kids", gender: "남", age: 26, positions: ["랩"], concept: "카리스마", face: "기타" },
+  { name: "필릭스", group: "Stray Kids", gender: "남", age: 26, positions: ["랩","댄스"], concept: "카리스마", face: "강아지상" },
+  { name: "승민", group: "Stray Kids", gender: "남", age: 26, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "아이엔", group: "Stray Kids", gender: "남", age: 25, positions: ["보컬"], concept: "카리스마", face: "토끼상" },
+
+  // ===== ATEEZ =====
+  { name: "홍중", group: "ATEEZ", gender: "남", age: 28, positions: ["랩"], concept: "카리스마", face: "기타" },
+  { name: "성화", group: "ATEEZ", gender: "남", age: 28, positions: ["보컬","댄스"], concept: "카리스마", face: "기타" },
+  { name: "윤호", group: "ATEEZ", gender: "남", age: 27, positions: ["댄스"], concept: "카리스마", face: "강아지상" },
+  { name: "여상", group: "ATEEZ", gender: "남", age: 27, positions: ["보컬"], concept: "카리스마", face: "기타" },
+  { name: "산", group: "ATEEZ", gender: "남", age: 27, positions: ["댄스"], concept: "카리스마", face: "강아지상" },
+  { name: "민기", group: "ATEEZ", gender: "남", age: 27, positions: ["랩"], concept: "카리스마", face: "기타" },
+  { name: "우영", group: "ATEEZ", gender: "남", age: 27, positions: ["댄스"], concept: "카리스마", face: "고양이상" },
+  { name: "종호", group: "ATEEZ", gender: "남", age: 26, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+
+  // ===== TXT =====
+  { name: "수빈", group: "TXT", gender: "남", age: 26, positions: ["보컬"], concept: "몽환", face: "토끼상" },
+  { name: "연준", group: "TXT", gender: "남", age: 27, positions: ["댄스","랩"], concept: "몽환", face: "고양이상" },
+  { name: "범규", group: "TXT", gender: "남", age: 25, positions: ["보컬"], concept: "몽환", face: "강아지상" },
+  { name: "태현", group: "TXT", gender: "남", age: 24, positions: ["보컬"], concept: "몽환", face: "고양이상" },
+  { name: "휴닝카이", group: "TXT", gender: "남", age: 24, positions: ["보컬"], concept: "몽환", face: "강아지상" },
+
+  // ===== ENHYPEN =====
+  { name: "희승", group: "ENHYPEN", gender: "남", age: 25, positions: ["보컬","댄스"], concept: "카리스마", face: "강아지상" },
+  { name: "제이", group: "ENHYPEN", gender: "남", age: 24, positions: ["랩"], concept: "카리스마", face: "고양이상" },
+  { name: "제이크", group: "ENHYPEN", gender: "남", age: 24, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "성훈", group: "ENHYPEN", gender: "남", age: 24, positions: ["댄스"], concept: "카리스마", face: "기타" },
+  { name: "선우", group: "ENHYPEN", gender: "남", age: 23, positions: ["보컬"], concept: "카리스마", face: "토끼상" },
+  { name: "정원", group: "ENHYPEN", gender: "남", age: 22, positions: ["댄스"], concept: "카리스마", face: "고양이상" },
+  { name: "니키", group: "ENHYPEN", gender: "남", age: 21, positions: ["댄스"], concept: "카리스마", face: "강아지상" },
+
+  // ===== RIIZE =====
+  { name: "쇼타로", group: "RIIZE", gender: "남", age: 26, positions: ["댄스"], concept: "청량", face: "강아지상" },
+  { name: "은석", group: "RIIZE", gender: "남", age: 24, positions: ["보컬"], concept: "청량", face: "기타" },
+  { name: "성찬", group: "RIIZE", gender: "남", age: 25, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "원빈", group: "RIIZE", gender: "남", age: 22, positions: ["보컬"], concept: "청량", face: "기타" },
+  { name: "소희", group: "RIIZE", gender: "남", age: 22, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "앤톤", group: "RIIZE", gender: "남", age: 22, positions: ["보컬"], concept: "청량", face: "토끼상" },
+
+  // ===== BOYNEXTDOOR =====
+  { name: "성호", group: "BOYNEXTDOOR", gender: "남", age: 23, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "리우", group: "BOYNEXTDOOR", gender: "남", age: 23, positions: ["댄스"], concept: "청량", face: "고양이상" },
+  { name: "재현", group: "BOYNEXTDOOR", gender: "남", age: 22, positions: ["랩","보컬"], concept: "청량", face: "강아지상" },
+  { name: "태산", group: "BOYNEXTDOOR", gender: "남", age: 22, positions: ["랩"], concept: "청량", face: "고양이상" },
+  { name: "리한", group: "BOYNEXTDOOR", gender: "남", age: 21, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "운학", group: "BOYNEXTDOOR", gender: "남", age: 19, positions: ["보컬"], concept: "청량", face: "토끼상" },
+
+  // ===== ZEROBASEONE =====
+  { name: "성한빈", group: "ZEROBASEONE", gender: "남", age: 26, positions: ["댄스"], concept: "청량", face: "강아지상" },
+  { name: "김지웅", group: "ZEROBASEONE", gender: "남", age: 29, positions: ["보컬"], concept: "청량", face: "고양이상" },
+  { name: "장하오", group: "ZEROBASEONE", gender: "남", age: 27, positions: ["보컬"], concept: "청량", face: "기타" },
+  { name: "석매튜", group: "ZEROBASEONE", gender: "남", age: 24, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "김태래", group: "ZEROBASEONE", gender: "남", age: 24, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "리키", group: "ZEROBASEONE", gender: "남", age: 23, positions: ["보컬"], concept: "청량", face: "토끼상" },
+  { name: "김규빈", group: "ZEROBASEONE", gender: "남", age: 23, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "박건욱", group: "ZEROBASEONE", gender: "남", age: 22, positions: ["댄스"], concept: "청량", face: "고양이상" },
+  { name: "한유진", group: "ZEROBASEONE", gender: "남", age: 19, positions: ["보컬"], concept: "청량", face: "토끼상" },
+
+  // ===== THE BOYZ =====
+  { name: "상연", group: "THE BOYZ", gender: "남", age: 30, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "제이콥", group: "THE BOYZ", gender: "남", age: 29, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "영훈", group: "THE BOYZ", gender: "남", age: 29, positions: ["보컬"], concept: "청량", face: "기타" },
+  { name: "현재", group: "THE BOYZ", gender: "남", age: 29, positions: ["보컬"], concept: "청량", face: "고양이상" },
+  { name: "주연", group: "THE BOYZ", gender: "남", age: 28, positions: ["댄스"], concept: "청량", face: "기타" },
+  { name: "케빈", group: "THE BOYZ", gender: "남", age: 28, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "뉴", group: "THE BOYZ", gender: "남", age: 28, positions: ["보컬"], concept: "청량", face: "기타" },
+  { name: "큐", group: "THE BOYZ", gender: "남", age: 28, positions: ["보컬","댄스"], concept: "청량", face: "고양이상" },
+  { name: "주학년", group: "THE BOYZ", gender: "남", age: 27, positions: ["보컬"], concept: "청량", face: "토끼상" },
+  { name: "선우", group: "THE BOYZ", gender: "남", age: 26, positions: ["랩"], concept: "청량", face: "강아지상" },
+  { name: "에릭", group: "THE BOYZ", gender: "남", age: 26, positions: ["랩"], concept: "청량", face: "강아지상" },
+
+  // ===== TWS =====
+  { name: "신유", group: "TWS", gender: "남", age: 23, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "도훈", group: "TWS", gender: "남", age: 22, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "영재", group: "TWS", gender: "남", age: 22, positions: ["보컬"], concept: "청량", face: "토끼상" },
+  { name: "한진", group: "TWS", gender: "남", age: 21, positions: ["댄스"], concept: "청량", face: "강아지상" },
+  { name: "지훈", group: "TWS", gender: "남", age: 20, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "경민", group: "TWS", gender: "남", age: 19, positions: ["보컬"], concept: "청량", face: "토끼상" },
+
+  // ===== MONSTA X =====
+  { name: "셔누", group: "MONSTA X", gender: "남", age: 34, positions: ["댄스","보컬"], concept: "카리스마", face: "기타" },
+  { name: "민혁", group: "MONSTA X", gender: "남", age: 33, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "기현", group: "MONSTA X", gender: "남", age: 33, positions: ["보컬"], concept: "카리스마", face: "고양이상" },
+  { name: "형원", group: "MONSTA X", gender: "남", age: 32, positions: ["댄스"], concept: "카리스마", face: "기타" },
+  { name: "주헌", group: "MONSTA X", gender: "남", age: 32, positions: ["랩"], concept: "카리스마", face: "강아지상" },
+  { name: "아이엠(MX)", group: "MONSTA X", gender: "남", age: 30, positions: ["랩"], concept: "카리스마", face: "기타" },
+
+  // ===== TREASURE =====
+  { name: "최현석", group: "TREASURE", gender: "남", age: 27, positions: ["랩"], concept: "청량", face: "강아지상" },
+  { name: "박지훈", group: "TREASURE", gender: "남", age: 27, positions: ["보컬","댄스"], concept: "청량", face: "강아지상" },
+  { name: "요시", group: "TREASURE", gender: "남", age: 26, positions: ["랩"], concept: "청량", face: "기타" },
+  { name: "준규", group: "TREASURE", gender: "남", age: 26, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "재혁", group: "TREASURE", gender: "남", age: 25, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "아사히", group: "TREASURE", gender: "남", age: 25, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "도영", group: "TREASURE", gender: "남", age: 23, positions: ["보컬"], concept: "청량", face: "토끼상" },
+  { name: "하루토", group: "TREASURE", gender: "남", age: 22, positions: ["댄스"], concept: "청량", face: "고양이상" },
+  { name: "정우", group: "TREASURE", gender: "남", age: 22, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "정환", group: "TREASURE", gender: "남", age: 21, positions: ["댄스"], concept: "청량", face: "강아지상" },
+
+  // ===== SHINee =====
+  { name: "온유", group: "SHINee", gender: "남", age: 37, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "키", group: "SHINee", gender: "남", age: 35, positions: ["보컬"], concept: "청량", face: "고양이상" },
+  { name: "민호", group: "SHINee", gender: "남", age: 35, positions: ["랩"], concept: "청량", face: "강아지상" },
+  { name: "태민", group: "SHINee", gender: "남", age: 33, positions: ["댄스"], concept: "청량", face: "고양이상" },
+
+  // ===== TWICE =====
+  { name: "나연", group: "TWICE", gender: "여", age: 31, positions: ["보컬"], concept: "귀여움", face: "토끼상" },
+  { name: "정연", group: "TWICE", gender: "여", age: 30, positions: ["보컬"], concept: "귀여움", face: "강아지상" },
+  { name: "모모", group: "TWICE", gender: "여", age: 30, positions: ["댄스"], concept: "귀여움", face: "고양이상" },
+  { name: "사나", group: "TWICE", gender: "여", age: 30, positions: ["보컬"], concept: "귀여움", face: "강아지상" },
+  { name: "지효", group: "TWICE", gender: "여", age: 29, positions: ["보컬"], concept: "귀여움", face: "강아지상" },
+  { name: "미나", group: "TWICE", gender: "여", age: 29, positions: ["댄스"], concept: "귀여움", face: "고양이상" },
+  { name: "다현", group: "TWICE", gender: "여", age: 28, positions: ["랩"], concept: "귀여움", face: "토끼상" },
+  { name: "채영", group: "TWICE", gender: "여", age: 27, positions: ["랩"], concept: "귀여움", face: "고양이상" },
+  { name: "쯔위", group: "TWICE", gender: "여", age: 27, positions: ["보컬"], concept: "귀여움", face: "고양이상" },
+
+  // ===== BLACKPINK =====
+  { name: "지수", group: "BLACKPINK", gender: "여", age: 31, positions: ["보컬"], concept: "카리스마", face: "고양이상" },
+  { name: "제니", group: "BLACKPINK", gender: "여", age: 30, positions: ["랩","보컬"], concept: "카리스마", face: "고양이상" },
+  { name: "로제", group: "BLACKPINK", gender: "여", age: 29, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "리사", group: "BLACKPINK", gender: "여", age: 29, positions: ["댄스","랩"], concept: "카리스마", face: "기타" },
+
+  // ===== Red Velvet =====
+  { name: "아이린", group: "Red Velvet", gender: "여", age: 35, positions: ["보컬"], concept: "몽환", face: "토끼상" },
+  { name: "슬기", group: "Red Velvet", gender: "여", age: 32, positions: ["보컬","댄스"], concept: "몽환", face: "강아지상" },
+  { name: "웬디", group: "Red Velvet", gender: "여", age: 32, positions: ["보컬"], concept: "몽환", face: "강아지상" },
+  { name: "조이", group: "Red Velvet", gender: "여", age: 30, positions: ["보컬"], concept: "몽환", face: "강아지상" },
+  { name: "예리", group: "Red Velvet", gender: "여", age: 27, positions: ["보컬"], concept: "몽환", face: "토끼상" },
+
+  // ===== aespa =====
+  { name: "카리나", group: "aespa", gender: "여", age: 26, positions: ["댄스","랩"], concept: "몽환", face: "고양이상" },
+  { name: "지젤", group: "aespa", gender: "여", age: 26, positions: ["랩"], concept: "몽환", face: "고양이상" },
+  { name: "윈터", group: "aespa", gender: "여", age: 25, positions: ["보컬"], concept: "몽환", face: "강아지상" },
+  { name: "닝닝", group: "aespa", gender: "여", age: 24, positions: ["보컬"], concept: "몽환", face: "강아지상" },
+
+  // ===== ITZY =====
+  { name: "예지", group: "ITZY", gender: "여", age: 26, positions: ["보컬","댄스"], concept: "카리스마", face: "고양이상" },
+  { name: "리아", group: "ITZY", gender: "여", age: 26, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "류진", group: "ITZY", gender: "여", age: 25, positions: ["랩","댄스"], concept: "카리스마", face: "고양이상" },
+  { name: "채령", group: "ITZY", gender: "여", age: 25, positions: ["댄스"], concept: "카리스마", face: "기타" },
+  { name: "유나", group: "ITZY", gender: "여", age: 23, positions: ["댄스"], concept: "카리스마", face: "고양이상" },
+
+  // ===== IVE =====
+  { name: "안유진", group: "IVE", gender: "여", age: 23, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "가을", group: "IVE", gender: "여", age: 24, positions: ["랩"], concept: "카리스마", face: "고양이상" },
+  { name: "레이", group: "IVE", gender: "여", age: 22, positions: ["랩"], concept: "카리스마", face: "고양이상" },
+  { name: "장원영", group: "IVE", gender: "여", age: 22, positions: ["보컬"], concept: "카리스마", face: "토끼상" },
+  { name: "리즈", group: "IVE", gender: "여", age: 22, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "이서", group: "IVE", gender: "여", age: 19, positions: ["보컬"], concept: "카리스마", face: "토끼상" },
+
+  // ===== NewJeans =====
+  { name: "민지", group: "NewJeans", gender: "여", age: 22, positions: ["보컬"], concept: "청량", face: "고양이상" },
+  { name: "하니", group: "NewJeans", gender: "여", age: 22, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "다니엘", group: "NewJeans", gender: "여", age: 21, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "해린", group: "NewJeans", gender: "여", age: 20, positions: ["보컬"], concept: "청량", face: "고양이상" },
+  { name: "혜인", group: "NewJeans", gender: "여", age: 18, positions: ["보컬"], concept: "청량", face: "토끼상" },
+
+  // ===== LE SSERAFIM =====
+  { name: "사쿠라", group: "LE SSERAFIM", gender: "여", age: 28, positions: ["보컬"], concept: "카리스마", face: "고양이상" },
+  { name: "김채원", group: "LE SSERAFIM", gender: "여", age: 26, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "허윤진", group: "LE SSERAFIM", gender: "여", age: 25, positions: ["보컬"], concept: "카리스마", face: "기타" },
+  { name: "카즈하", group: "LE SSERAFIM", gender: "여", age: 23, positions: ["댄스"], concept: "카리스마", face: "강아지상" },
+  { name: "홍은채", group: "LE SSERAFIM", gender: "여", age: 20, positions: ["보컬"], concept: "카리스마", face: "토끼상" },
+
+  // ===== (G)I-DLE =====
+  { name: "미연", group: "(G)I-DLE", gender: "여", age: 29, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "민니", group: "(G)I-DLE", gender: "여", age: 29, positions: ["보컬"], concept: "카리스마", face: "고양이상" },
+  { name: "소연", group: "(G)I-DLE", gender: "여", age: 28, positions: ["랩"], concept: "카리스마", face: "고양이상" },
+  { name: "우기", group: "(G)I-DLE", gender: "여", age: 27, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "슈화", group: "(G)I-DLE", gender: "여", age: 26, positions: ["보컬"], concept: "카리스마", face: "토끼상" },
+
+  // ===== STAYC =====
+  { name: "수민", group: "STAYC", gender: "여", age: 25, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "시은", group: "STAYC", gender: "여", age: 25, positions: ["보컬"], concept: "청량", face: "토끼상" },
+  { name: "아이사", group: "STAYC", gender: "여", age: 24, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "세은", group: "STAYC", gender: "여", age: 23, positions: ["댄스","보컬"], concept: "청량", face: "토끼상" },
+  { name: "윤", group: "STAYC", gender: "여", age: 22, positions: ["댄스"], concept: "청량", face: "강아지상" },
+  { name: "재이", group: "STAYC", gender: "여", age: 22, positions: ["보컬"], concept: "청량", face: "강아지상" },
+
+  // ===== NMIXX =====
+  { name: "릴리", group: "NMIXX", gender: "여", age: 24, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "해원", group: "NMIXX", gender: "여", age: 23, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "설윤", group: "NMIXX", gender: "여", age: 22, positions: ["보컬"], concept: "청량", face: "토끼상" },
+  { name: "지우", group: "NMIXX", gender: "여", age: 21, positions: ["댄스"], concept: "청량", face: "강아지상" },
+  { name: "배이", group: "NMIXX", gender: "여", age: 21, positions: ["댄스"], concept: "청량", face: "기타" },
+  { name: "규진", group: "NMIXX", gender: "여", age: 20, positions: ["보컬"], concept: "청량", face: "강아지상" },
+
+  // ===== ILLIT =====
+  { name: "윤아", group: "ILLIT", gender: "여", age: 20, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "민주", group: "ILLIT", gender: "여", age: 19, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "모카", group: "ILLIT", gender: "여", age: 19, positions: ["보컬"], concept: "청량", face: "토끼상" },
+  { name: "원희", group: "ILLIT", gender: "여", age: 19, positions: ["보컬"], concept: "청량", face: "고양이상" },
+  { name: "이로하", group: "ILLIT", gender: "여", age: 18, positions: ["보컬"], concept: "청량", face: "강아지상" },
+
+  // ===== BABYMONSTER =====
+  { name: "루카", group: "BABYMONSTER", gender: "여", age: 22, positions: ["랩"], concept: "카리스마", face: "고양이상" },
+  { name: "파리타", group: "BABYMONSTER", gender: "여", age: 21, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "아사", group: "BABYMONSTER", gender: "여", age: 20, positions: ["랩"], concept: "카리스마", face: "강아지상" },
+  { name: "아현", group: "BABYMONSTER", gender: "여", age: 19, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "라미", group: "BABYMONSTER", gender: "여", age: 19, positions: ["댄스"], concept: "카리스마", face: "강아지상" },
+  { name: "로라", group: "BABYMONSTER", gender: "여", age: 18, positions: ["보컬"], concept: "카리스마", face: "토끼상" },
+  { name: "치키타", group: "BABYMONSTER", gender: "여", age: 17, positions: ["랩"], concept: "카리스마", face: "토끼상" },
+
+  // ===== Kiss of Life =====
+  { name: "줄리", group: "Kiss of Life", gender: "여", age: 24, positions: ["랩"], concept: "카리스마", face: "고양이상" },
+  { name: "나띠", group: "Kiss of Life", gender: "여", age: 24, positions: ["댄스"], concept: "카리스마", face: "기타" },
+  { name: "벨", group: "Kiss of Life", gender: "여", age: 22, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "하늘", group: "Kiss of Life", gender: "여", age: 21, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+
+  // ===== fromis_9 =====
+  { name: "이새롬", group: "fromis_9", gender: "여", age: 27, positions: ["보컬"], concept: "귀여움", face: "강아지상" },
+  { name: "송하영", group: "fromis_9", gender: "여", age: 27, positions: ["보컬"], concept: "귀여움", face: "강아지상" },
+  { name: "박지원", group: "fromis_9", gender: "여", age: 27, positions: ["보컬"], concept: "귀여움", face: "강아지상" },
+  { name: "노지선", group: "fromis_9", gender: "여", age: 26, positions: ["보컬"], concept: "귀여움", face: "강아지상" },
+  { name: "이서연", group: "fromis_9", gender: "여", age: 26, positions: ["보컬"], concept: "귀여움", face: "강아지상" },
+  { name: "이채영", group: "fromis_9", gender: "여", age: 26, positions: ["보컬"], concept: "귀여움", face: "강아지상" },
+  { name: "이나경", group: "fromis_9", gender: "여", age: 24, positions: ["보컬"], concept: "귀여움", face: "토끼상" },
+  { name: "백지헌", group: "fromis_9", gender: "여", age: 23, positions: ["보컬"], concept: "귀여움", face: "강아지상" },
+
+  // ===== MAMAMOO =====
+  { name: "솔라", group: "MAMAMOO", gender: "여", age: 35, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "문별", group: "MAMAMOO", gender: "여", age: 34, positions: ["랩"], concept: "카리스마", face: "기타" },
+  { name: "휘인", group: "MAMAMOO", gender: "여", age: 31, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "화사", group: "MAMAMOO", gender: "여", age: 31, positions: ["보컬"], concept: "카리스마", face: "고양이상" },
+
+  // ===== Super Junior =====
+  { name: "이특", group: "Super Junior", gender: "남", age: 43, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "희철", group: "Super Junior", gender: "남", age: 43, positions: ["보컬"], concept: "카리스마", face: "고양이상" },
+  { name: "예성", group: "Super Junior", gender: "남", age: 42, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "신동", group: "Super Junior", gender: "남", age: 41, positions: ["댄스","랩"], concept: "카리스마", face: "기타" },
+  { name: "성민", group: "Super Junior", gender: "남", age: 40, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "은혁", group: "Super Junior", gender: "남", age: 40, positions: ["댄스","랩"], concept: "카리스마", face: "강아지상" },
+  { name: "동해", group: "Super Junior", gender: "남", age: 40, positions: ["보컬","댄스"], concept: "카리스마", face: "강아지상" },
+  { name: "시원", group: "Super Junior", gender: "남", age: 40, positions: ["보컬"], concept: "카리스마", face: "기타" },
+  { name: "려욱", group: "Super Junior", gender: "남", age: 39, positions: ["보컬"], concept: "카리스마", face: "토끼상" },
+  { name: "규현", group: "Super Junior", gender: "남", age: 38, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+
+  // ===== TVXQ =====
+  { name: "유노윤호", group: "TVXQ", gender: "남", age: 40, positions: ["댄스","보컬"], concept: "카리스마", face: "기타" },
+  { name: "최강창민", group: "TVXQ", gender: "남", age: 38, positions: ["보컬"], concept: "카리스마", face: "고양이상" },
+
+  // ===== 2PM =====
+  { name: "준케이", group: "2PM", gender: "남", age: 38, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "닉쿤", group: "2PM", gender: "남", age: 38, positions: ["보컬"], concept: "카리스마", face: "기타" },
+  { name: "택연", group: "2PM", gender: "남", age: 38, positions: ["랩"], concept: "카리스마", face: "기타" },
+  { name: "우영", group: "2PM", gender: "남", age: 37, positions: ["댄스"], concept: "카리스마", face: "강아지상" },
+  { name: "준호", group: "2PM", gender: "남", age: 36, positions: ["보컬","댄스"], concept: "카리스마", face: "강아지상" },
+  { name: "찬성", group: "2PM", gender: "남", age: 36, positions: ["보컬"], concept: "카리스마", face: "기타" },
+
+  // ===== 2AM =====
+  { name: "조권", group: "2AM", gender: "남", age: 37, positions: ["보컬"], concept: "카리스마", face: "토끼상" },
+  { name: "임슬옹", group: "2AM", gender: "남", age: 39, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "이창민", group: "2AM", gender: "남", age: 40, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "정진운", group: "2AM", gender: "남", age: 35, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+
+  // ===== BIGBANG =====
+  { name: "지드래곤", group: "BIGBANG", gender: "남", age: 38, positions: ["랩"], concept: "카리스마", face: "기타" },
+  { name: "탑", group: "BIGBANG", gender: "남", age: 39, positions: ["랩"], concept: "카리스마", face: "기타" },
+  { name: "태양", group: "BIGBANG", gender: "남", age: 38, positions: ["보컬","댄스"], concept: "카리스마", face: "강아지상" },
+  { name: "대성", group: "BIGBANG", gender: "남", age: 37, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+
+  // ===== INFINITE =====
+  { name: "성규", group: "INFINITE", gender: "남", age: 37, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "동우", group: "INFINITE", gender: "남", age: 36, positions: ["랩","댄스"], concept: "카리스마", face: "강아지상" },
+  { name: "우현", group: "INFINITE", gender: "남", age: 35, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "성열", group: "INFINITE", gender: "남", age: 35, positions: ["보컬"], concept: "카리스마", face: "기타" },
+  { name: "엘", group: "INFINITE", gender: "남", age: 34, positions: ["보컬"], concept: "카리스마", face: "기타" },
+  { name: "성종", group: "INFINITE", gender: "남", age: 33, positions: ["보컬"], concept: "카리스마", face: "토끼상" },
+
+  // ===== B1A4 =====
+  { name: "진영", group: "B1A4", gender: "남", age: 35, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "신우", group: "B1A4", gender: "남", age: 35, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "산들", group: "B1A4", gender: "남", age: 34, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "공찬", group: "B1A4", gender: "남", age: 33, positions: ["보컬"], concept: "청량", face: "토끼상" },
+
+  // ===== BTOB =====
+  { name: "은광", group: "BTOB", gender: "남", age: 36, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "민혁", group: "BTOB", gender: "남", age: 36, positions: ["랩"], concept: "청량", face: "강아지상" },
+  { name: "창섭", group: "BTOB", gender: "남", age: 35, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "현식", group: "BTOB", gender: "남", age: 34, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "프니엘", group: "BTOB", gender: "남", age: 33, positions: ["랩"], concept: "청량", face: "강아지상" },
+  { name: "성재", group: "BTOB", gender: "남", age: 31, positions: ["보컬"], concept: "청량", face: "강아지상" },
+
+  // ===== iKON =====
+  { name: "김진환", group: "iKON", gender: "남", age: 32, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "송윤형", group: "iKON", gender: "남", age: 31, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "바비", group: "iKON", gender: "남", age: 31, positions: ["랩"], concept: "청량", face: "강아지상" },
+  { name: "동혁", group: "iKON", gender: "남", age: 29, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "준회", group: "iKON", gender: "남", age: 29, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "찬우", group: "iKON", gender: "남", age: 28, positions: ["보컬"], concept: "청량", face: "강아지상" },
+
+  // ===== WINNER =====
+  { name: "강승윤", group: "WINNER", gender: "남", age: 32, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "김진우", group: "WINNER", gender: "남", age: 35, positions: ["보컬"], concept: "청량", face: "토끼상" },
+  { name: "송민호", group: "WINNER", gender: "남", age: 33, positions: ["랩"], concept: "청량", face: "기타" },
+  { name: "이승훈", group: "WINNER", gender: "남", age: 34, positions: ["랩"], concept: "청량", face: "강아지상" },
+
+  // ===== Day6 =====
+  { name: "성진", group: "Day6", gender: "남", age: 33, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "영케이", group: "Day6", gender: "남", age: 33, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "원필", group: "Day6", gender: "남", age: 32, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "도운", group: "Day6", gender: "남", age: 29, positions: ["보컬"], concept: "청량", face: "강아지상" },
+
+  // ===== N.Flying =====
+  { name: "이승협", group: "N.Flying", gender: "남", age: 31, positions: ["랩"], concept: "청량", face: "강아지상" },
+  { name: "차훈", group: "N.Flying", gender: "남", age: 31, positions: ["보컬"], concept: "청량", face: "기타" },
+  { name: "유회승", group: "N.Flying", gender: "남", age: 30, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "서동성", group: "N.Flying", gender: "남", age: 29, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "김재현", group: "N.Flying", gender: "남", age: 31, positions: ["보컬"], concept: "청량", face: "강아지상" },
+
+  // ===== Highlight =====
+  { name: "윤두준", group: "Highlight", gender: "남", age: 37, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "양요섭", group: "Highlight", gender: "남", age: 36, positions: ["보컬"], concept: "청량", face: "토끼상" },
+  { name: "이기광", group: "Highlight", gender: "남", age: 36, positions: ["댄스"], concept: "청량", face: "강아지상" },
+  { name: "손동운", group: "Highlight", gender: "남", age: 35, positions: ["보컬"], concept: "청량", face: "강아지상" },
+
+  // ===== ONEUS =====
+  { name: "라븐", group: "ONEUS", gender: "남", age: 31, positions: ["랩"], concept: "카리스마", face: "기타" },
+  { name: "서호", group: "ONEUS", gender: "남", age: 30, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "이도", group: "ONEUS", gender: "남", age: 29, positions: ["보컬"], concept: "카리스마", face: "기타" },
+  { name: "건희", group: "ONEUS", gender: "남", age: 28, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "환웅", group: "ONEUS", gender: "남", age: 28, positions: ["댄스"], concept: "카리스마", face: "강아지상" },
+  { name: "ONEUS시온", group: "ONEUS", gender: "남", age: 26, positions: ["보컬"], concept: "카리스마", face: "토끼상" },
+
+  // ===== Golden Child =====
+  { name: "대열", group: "Golden Child", gender: "남", age: 30, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "와이", group: "Golden Child", gender: "남", age: 29, positions: ["랩"], concept: "청량", face: "기타" },
+  { name: "장준", group: "Golden Child", gender: "남", age: 29, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "태그", group: "Golden Child", gender: "남", age: 28, positions: ["랩"], concept: "청량", face: "강아지상" },
+  { name: "GC승민", group: "Golden Child", gender: "남", age: 28, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "GC재현", group: "Golden Child", gender: "남", age: 27, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "지범", group: "Golden Child", gender: "남", age: 26, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "GC동현", group: "Golden Child", gender: "남", age: 26, positions: ["댄스"], concept: "청량", face: "강아지상" },
+  { name: "주찬", group: "Golden Child", gender: "남", age: 26, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "보민", group: "Golden Child", gender: "남", age: 24, positions: ["보컬"], concept: "청량", face: "강아지상" },
+
+  // ===== VICTON =====
+  { name: "한승식", group: "VICTON", gender: "남", age: 31, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "허찬", group: "VICTON", gender: "남", age: 30, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "임세준", group: "VICTON", gender: "남", age: 30, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "강찬희", group: "VICTON", gender: "남", age: 29, positions: ["댄스"], concept: "청량", face: "강아지상" },
+  { name: "정수빈", group: "VICTON", gender: "남", age: 27, positions: ["보컬"], concept: "청량", face: "토끼상" },
+  { name: "도한세", group: "VICTON", gender: "남", age: 28, positions: ["랩"], concept: "청량", face: "기타" },
+
+  // ===== GOT7 =====
+  { name: "JAY B", group: "GOT7", gender: "남", age: 32, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "마크", group: "GOT7", gender: "남", age: 33, positions: ["랩"], concept: "청량", face: "강아지상" },
+  { name: "잭슨", group: "GOT7", gender: "남", age: 32, positions: ["랩"], concept: "청량", face: "기타" },
+  { name: "GOT7진영", group: "GOT7", gender: "남", age: 32, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "영재", group: "GOT7", gender: "남", age: 31, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "뱀뱀", group: "GOT7", gender: "남", age: 29, positions: ["랩"], concept: "청량", face: "기타" },
+  { name: "유겸", group: "GOT7", gender: "남", age: 29, positions: ["보컬"], concept: "청량", face: "강아지상" },
+
+  // ===== ONF =====
+  { name: "효진", group: "ONF", gender: "남", age: 32, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "이션", group: "ONF", gender: "남", age: 30, positions: ["보컬"], concept: "청량", face: "기타" },
+  { name: "제이어스", group: "ONF", gender: "남", age: 29, positions: ["댄스"], concept: "청량", face: "기타" },
+  { name: "와이엇", group: "ONF", gender: "남", age: 29, positions: ["랩"], concept: "청량", face: "기타" },
+  { name: "엠케이", group: "ONF", gender: "남", age: 28, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "유", group: "ONF", gender: "남", age: 26, positions: ["보컬"], concept: "청량", face: "강아지상" },
+
+  // ===== PENTAGON =====
+  { name: "진호", group: "PENTAGON", gender: "남", age: 34, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "후이", group: "PENTAGON", gender: "남", age: 33, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "홍석", group: "PENTAGON", gender: "남", age: 32, positions: ["보컬"], concept: "청량", face: "기타" },
+  { name: "신원", group: "PENTAGON", gender: "남", age: 31, positions: ["댄스"], concept: "청량", face: "기타" },
+  { name: "옌안", group: "PENTAGON", gender: "남", age: 30, positions: ["보컬"], concept: "청량", face: "기타" },
+  { name: "여원", group: "PENTAGON", gender: "남", age: 30, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "유토", group: "PENTAGON", gender: "남", age: 28, positions: ["랩"], concept: "청량", face: "기타" },
+  { name: "키노", group: "PENTAGON", gender: "남", age: 28, positions: ["댄스"], concept: "청량", face: "강아지상" },
+  { name: "우석", group: "PENTAGON", gender: "남", age: 28, positions: ["랩"], concept: "청량", face: "기타" },
+
+  // ===== Cravity =====
+  { name: "세림", group: "Cravity", gender: "남", age: 27, positions: ["랩"], concept: "청량", face: "강아지상" },
+  { name: "앨런", group: "Cravity", gender: "남", age: 27, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "정모", group: "Cravity", gender: "남", age: 25, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "우빈", group: "Cravity", gender: "남", age: 25, positions: ["댄스"], concept: "청량", face: "강아지상" },
+  { name: "원진", group: "Cravity", gender: "남", age: 24, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "Cravity민희", group: "Cravity", gender: "남", age: 24, positions: ["보컬"], concept: "청량", face: "토끼상" },
+  { name: "형준", group: "Cravity", gender: "남", age: 23, positions: ["보컬"], concept: "청량", face: "토끼상" },
+  { name: "태영", group: "Cravity", gender: "남", age: 23, positions: ["댄스"], concept: "청량", face: "강아지상" },
+  { name: "Cravity성민", group: "Cravity", gender: "남", age: 22, positions: ["보컬"], concept: "청량", face: "강아지상" },
+
+  // ===== AB6IX =====
+  { name: "대휘", group: "AB6IX", gender: "남", age: 25, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "AB6IX우진", group: "AB6IX", gender: "남", age: 27, positions: ["댄스"], concept: "청량", face: "고양이상" },
+  { name: "AB6IX동현", group: "AB6IX", gender: "남", age: 28, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "웅", group: "AB6IX", gender: "남", age: 27, positions: ["보컬"], concept: "청량", face: "강아지상" },
+
+  // ===== CIX =====
+  { name: "비엑스", group: "CIX", gender: "남", age: 27, positions: ["랩"], concept: "카리스마", face: "기타" },
+  { name: "CIX진영", group: "CIX", gender: "남", age: 27, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "승훈", group: "CIX", gender: "남", age: 26, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "용희", group: "CIX", gender: "남", age: 26, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "CIX현석", group: "CIX", gender: "남", age: 25, positions: ["댄스"], concept: "카리스마", face: "강아지상" },
+
+  // ===== P1Harmony =====
+  { name: "키호", group: "P1Harmony", gender: "남", age: 25, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "테오", group: "P1Harmony", gender: "남", age: 25, positions: ["댄스"], concept: "카리스마", face: "기타" },
+  { name: "지웅", group: "P1Harmony", gender: "남", age: 24, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "인탁", group: "P1Harmony", gender: "남", age: 22, positions: ["랩"], concept: "카리스마", face: "강아지상" },
+  { name: "소울", group: "P1Harmony", gender: "남", age: 22, positions: ["댄스"], concept: "카리스마", face: "기타" },
+  { name: "종섭", group: "P1Harmony", gender: "남", age: 21, positions: ["랩"], concept: "카리스마", face: "강아지상" },
+
+  // ===== VERIVERY =====
+  { name: "동헌", group: "VERIVERY", gender: "남", age: 29, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "호영", group: "VERIVERY", gender: "남", age: 27, positions: ["랩"], concept: "청량", face: "강아지상" },
+  { name: "민찬", group: "VERIVERY", gender: "남", age: 27, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "계현", group: "VERIVERY", gender: "남", age: 26, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "연호", group: "VERIVERY", gender: "남", age: 25, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "용승", group: "VERIVERY", gender: "남", age: 25, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "강민", group: "VERIVERY", gender: "남", age: 23, positions: ["댄스"], concept: "청량", face: "토끼상" },
+
+  // ===== TEMPEST =====
+  { name: "한빈", group: "TEMPEST", gender: "남", age: 28, positions: ["댄스"], concept: "카리스마", face: "강아지상" },
+  { name: "형섭", group: "TEMPEST", gender: "남", age: 27, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "은찬", group: "TEMPEST", gender: "남", age: 26, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "화랑", group: "TEMPEST", gender: "남", age: 26, positions: ["랩"], concept: "카리스마", face: "기타" },
+  { name: "류", group: "TEMPEST", gender: "남", age: 24, positions: ["댄스"], concept: "카리스마", face: "강아지상" },
+  { name: "TEMP태래", group: "TEMPEST", gender: "남", age: 23, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "TEMP혁", group: "TEMPEST", gender: "남", age: 21, positions: ["보컬"], concept: "카리스마", face: "토끼상" },
+
+  // ===== EPEX =====
+  { name: "위시", group: "EPEX", gender: "남", age: 25, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "금동현", group: "EPEX", gender: "남", age: 24, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "무", group: "EPEX", gender: "남", age: 24, positions: ["댄스"], concept: "청량", face: "강아지상" },
+  { name: "아민", group: "EPEX", gender: "남", age: 23, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "백승", group: "EPEX", gender: "남", age: 22, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "에이든", group: "EPEX", gender: "남", age: 22, positions: ["랩"], concept: "청량", face: "기타" },
+  { name: "예왕", group: "EPEX", gender: "남", age: 21, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "제프", group: "EPEX", gender: "남", age: 21, positions: ["랩"], concept: "청량", face: "기타" },
+
+  // ===== Xdinary Heroes =====
+  { name: "건일", group: "Xdinary Heroes", gender: "남", age: 28, positions: ["보컬"], concept: "카리스마", face: "기타" },
+  { name: "정수", group: "Xdinary Heroes", gender: "남", age: 25, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "가온", group: "Xdinary Heroes", gender: "남", age: 23, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "오대", group: "Xdinary Heroes", gender: "남", age: 23, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "준한", group: "Xdinary Heroes", gender: "남", age: 23, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "XH주연", group: "Xdinary Heroes", gender: "남", age: 22, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+
+  // ===== &TEAM =====
+  { name: "K", group: "&TEAM", gender: "남", age: 22, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "후마", group: "&TEAM", gender: "남", age: 23, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "니콜라스", group: "&TEAM", gender: "남", age: 21, positions: ["랩"], concept: "카리스마", face: "기타" },
+  { name: "EJ", group: "&TEAM", gender: "남", age: 21, positions: ["랩"], concept: "카리스마", face: "강아지상" },
+  { name: "유마", group: "&TEAM", gender: "남", age: 20, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "죠", group: "&TEAM", gender: "남", age: 19, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "하루아", group: "&TEAM", gender: "남", age: 19, positions: ["댄스"], concept: "카리스마", face: "강아지상" },
+  { name: "타키", group: "&TEAM", gender: "남", age: 18, positions: ["댄스"], concept: "카리스마", face: "강아지상" },
+  { name: "마키", group: "&TEAM", gender: "남", age: 18, positions: ["보컬"], concept: "카리스마", face: "토끼상" },
+
+  // ===== ATBO =====
+  { name: "오준석", group: "ATBO", gender: "남", age: 25, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "류준민", group: "ATBO", gender: "남", age: 24, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "부민", group: "ATBO", gender: "남", age: 23, positions: ["댄스"], concept: "청량", face: "강아지상" },
+  { name: "락원", group: "ATBO", gender: "남", age: 23, positions: ["랩"], concept: "청량", face: "강아지상" },
+  { name: "ATBO현민", group: "ATBO", gender: "남", age: 22, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "ATBO승환", group: "ATBO", gender: "남", age: 22, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "원", group: "ATBO", gender: "남", age: 19, positions: ["보컬"], concept: "청량", face: "토끼상" },
+
+  // ===== NCT 127 =====
+  { name: "NCT태일", group: "NCT 127", gender: "남", age: 32, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "쟈니", group: "NCT 127", gender: "남", age: 31, positions: ["댄스","랩"], concept: "카리스마", face: "기타" },
+  { name: "태용", group: "NCT 127", gender: "남", age: 31, positions: ["랩","댄스"], concept: "카리스마", face: "고양이상" },
+  { name: "유타", group: "NCT 127", gender: "남", age: 31, positions: ["보컬"], concept: "카리스마", face: "기타" },
+  { name: "도영", group: "NCT 127", gender: "남", age: 30, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "NCT재현", group: "NCT 127", gender: "남", age: 29, positions: ["보컬"], concept: "카리스마", face: "기타" },
+  { name: "정우", group: "NCT 127", gender: "남", age: 28, positions: ["보컬"], concept: "카리스마", face: "토끼상" },
+  { name: "마크", group: "NCT 127", gender: "남", age: 27, positions: ["랩"], concept: "카리스마", face: "강아지상" },
+  { name: "해찬", group: "NCT 127", gender: "남", age: 26, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+
+  // ===== NCT DREAM =====
+  { name: "런쥔", group: "NCT DREAM", gender: "남", age: 26, positions: ["보컬"], concept: "청량", face: "토끼상" },
+  { name: "제노", group: "NCT DREAM", gender: "남", age: 26, positions: ["댄스"], concept: "청량", face: "고양이상" },
+  { name: "재민", group: "NCT DREAM", gender: "남", age: 26, positions: ["댄스"], concept: "청량", face: "강아지상" },
+  { name: "천러", group: "NCT DREAM", gender: "남", age: 25, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "지성", group: "NCT DREAM", gender: "남", age: 24, positions: ["댄스"], concept: "청량", face: "강아지상" },
+
+  // ===== NCT WISH =====
+  { name: "NCT시온", group: "NCT WISH", gender: "남", age: 19, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "리쿠", group: "NCT WISH", gender: "남", age: 21, positions: ["댄스"], concept: "청량", face: "강아지상" },
+  { name: "유시", group: "NCT WISH", gender: "남", age: 20, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "재희", group: "NCT WISH", gender: "남", age: 19, positions: ["보컬"], concept: "청량", face: "토끼상" },
+  { name: "료", group: "NCT WISH", gender: "남", age: 18, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "사쿠야", group: "NCT WISH", gender: "남", age: 17, positions: ["보컬"], concept: "청량", face: "토끼상" },
+
+  // ===== WayV =====
+  { name: "쿤", group: "WayV", gender: "남", age: 30, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "텐", group: "WayV", gender: "남", age: 30, positions: ["댄스"], concept: "카리스마", face: "고양이상" },
+  { name: "윈윈", group: "WayV", gender: "남", age: 29, positions: ["댄스"], concept: "카리스마", face: "기타" },
+  { name: "샤오쥔", group: "WayV", gender: "남", age: 27, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "헨드리", group: "WayV", gender: "남", age: 27, positions: ["랩"], concept: "카리스마", face: "기타" },
+  { name: "양양", group: "WayV", gender: "남", age: 26, positions: ["랩"], concept: "카리스마", face: "강아지상" },
+
+  // ===== TNX =====
+  { name: "태훈", group: "TNX", gender: "남", age: 24, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "경준", group: "TNX", gender: "남", age: 24, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "TNX현수", group: "TNX", gender: "남", age: 24, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "TNX정혁", group: "TNX", gender: "남", age: 23, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "성준", group: "TNX", gender: "남", age: 23, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "휘", group: "TNX", gender: "남", age: 19, positions: ["보컬"], concept: "청량", face: "토끼상" },
+
+  // ===== JUST B =====
+  { name: "배인", group: "JUST B", gender: "남", age: 23, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "임지민", group: "JUST B", gender: "남", age: 23, positions: ["댄스"], concept: "카리스마", face: "강아지상" },
+  { name: "JM", group: "JUST B", gender: "남", age: 21, positions: ["랩"], concept: "카리스마", face: "기타" },
+  { name: "DY", group: "JUST B", gender: "남", age: 21, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "건우", group: "JUST B", gender: "남", age: 19, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "상우", group: "JUST B", gender: "남", age: 19, positions: ["보컬"], concept: "카리스마", face: "토끼상" },
+
+  // ===== DKZ =====
+  { name: "재찬", group: "DKZ", gender: "남", age: 27, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "DKZ민규", group: "DKZ", gender: "남", age: 26, positions: ["댄스"], concept: "카리스마", face: "강아지상" },
+  { name: "경윤", group: "DKZ", gender: "남", age: 25, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "종형", group: "DKZ", gender: "남", age: 24, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "기석", group: "DKZ", gender: "남", age: 24, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+
+  // ===== MCND =====
+  { name: "캐슬제이", group: "MCND", gender: "남", age: 24, positions: ["랩"], concept: "청량", face: "기타" },
+  { name: "빅", group: "MCND", gender: "남", age: 23, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "MCND민재", group: "MCND", gender: "남", age: 23, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "휘준", group: "MCND", gender: "남", age: 22, positions: ["댄스"], concept: "청량", face: "강아지상" },
+  { name: "윈", group: "MCND", gender: "남", age: 21, positions: ["보컬"], concept: "청량", face: "강아지상" },
+
+  // ===== 8TURN =====
+  { name: "윤규", group: "8TURN", gender: "남", age: 24, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "8T재윤", group: "8TURN", gender: "남", age: 23, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "8T민호", group: "8TURN", gender: "남", age: 23, positions: ["댄스"], concept: "청량", face: "강아지상" },
+  { name: "8T경민", group: "8TURN", gender: "남", age: 21, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "해민", group: "8TURN", gender: "남", age: 21, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "윤성", group: "8TURN", gender: "남", age: 21, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "승헌", group: "8TURN", gender: "남", age: 20, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "명호", group: "8TURN", gender: "남", age: 19, positions: ["보컬"], concept: "청량", face: "토끼상" },
+
+  // ===== EVNNE =====
+  { name: "유승언", group: "EVNNE", gender: "남", age: 25, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "이정현", group: "EVNNE", gender: "남", age: 24, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "케이타", group: "EVNNE", gender: "남", age: 23, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "박한빈", group: "EVNNE", gender: "남", age: 23, positions: ["댄스"], concept: "청량", face: "강아지상" },
+  { name: "박지후", group: "EVNNE", gender: "남", age: 21, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "문정현", group: "EVNNE", gender: "남", age: 20, positions: ["보컬"], concept: "청량", face: "토끼상" },
+
+  // ===== VAV =====
+  { name: "세인트반", group: "VAV", gender: "남", age: 34, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "베런", group: "VAV", gender: "남", age: 32, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "에이스", group: "VAV", gender: "남", age: 31, positions: ["보컬"], concept: "카리스마", face: "기타" },
+  { name: "에이노", group: "VAV", gender: "남", age: 30, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "지우", group: "VAV", gender: "남", age: 30, positions: ["보컬"], concept: "카리스마", face: "기타" },
+
+  // ===== A.C.E =====
+  { name: "동훈", group: "A.C.E", gender: "남", age: 34, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "준", group: "A.C.E", gender: "남", age: 31, positions: ["보컬"], concept: "카리스마", face: "기타" },
+  { name: "와우", group: "A.C.E", gender: "남", age: 31, positions: ["댄스"], concept: "카리스마", face: "기타" },
+  { name: "병관", group: "A.C.E", gender: "남", age: 30, positions: ["댄스"], concept: "카리스마", face: "기타" },
+  { name: "ACE찬", group: "A.C.E", gender: "남", age: 26, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+
+  // ===== BAE173 =====
+  { name: "한결", group: "BAE173", gender: "남", age: 25, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "도하", group: "BAE173", gender: "남", age: 26, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "정우", group: "BAE173", gender: "남", age: 23, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "준서", group: "BAE173", gender: "남", age: 23, positions: ["댄스"], concept: "청량", face: "강아지상" },
+  { name: "유준", group: "BAE173", gender: "남", age: 23, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "무진", group: "BAE173", gender: "남", age: 22, positions: ["랩"], concept: "청량", face: "기타" },
+  { name: "BAE빈", group: "BAE173", gender: "남", age: 22, positions: ["보컬"], concept: "청량", face: "토끼상" },
+  { name: "영서", group: "BAE173", gender: "남", age: 21, positions: ["보컬"], concept: "청량", face: "강아지상" },
+
+  // ===== BLITZERS =====
+  { name: "우주", group: "BLITZERS", gender: "남", age: 23, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "주한", group: "BLITZERS", gender: "남", age: 22, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "골든즈", group: "BLITZERS", gender: "남", age: 22, positions: ["랩"], concept: "청량", face: "기타" },
+  { name: "루탄", group: "BLITZERS", gender: "남", age: 21, positions: ["댄스"], concept: "청량", face: "강아지상" },
+  { name: "사이", group: "BLITZERS", gender: "남", age: 21, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "크리스", group: "BLITZERS", gender: "남", age: 21, positions: ["보컬"], concept: "청량", face: "토끼상" },
+
+  // ===== TFN (T1419) =====
+  { name: "노아", group: "TFN", gender: "남", age: 23, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "시안", group: "TFN", gender: "남", age: 22, positions: ["댄스"], concept: "카리스마", face: "강아지상" },
+  { name: "케빈", group: "TFN", gender: "남", age: 21, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "카이리", group: "TFN", gender: "남", age: 21, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "키오", group: "TFN", gender: "남", age: 20, positions: ["댄스"], concept: "카리스마", face: "강아지상" },
+  { name: "TFN레오", group: "TFN", gender: "남", age: 19, positions: ["보컬"], concept: "카리스마", face: "토끼상" },
+
+  // ===== KINGDOM =====
+  { name: "단", group: "KINGDOM", gender: "남", age: 29, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "아서", group: "KINGDOM", gender: "남", age: 27, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "KD무진", group: "KINGDOM", gender: "남", age: 26, positions: ["댄스"], concept: "카리스마", face: "강아지상" },
+  { name: "루이", group: "KINGDOM", gender: "남", age: 25, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "이반", group: "KINGDOM", gender: "남", age: 25, positions: ["보컬"], concept: "카리스마", face: "기타" },
+  { name: "환", group: "KINGDOM", gender: "남", age: 24, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "자한", group: "KINGDOM", gender: "남", age: 23, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+
+  // ===== DRIPPIN =====
+  { name: "DRP윤성", group: "DRIPPIN", gender: "남", age: 25, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "협", group: "DRIPPIN", gender: "남", age: 24, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "동윤", group: "DRIPPIN", gender: "남", age: 24, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "차준호", group: "DRIPPIN", gender: "남", age: 23, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "창욱", group: "DRIPPIN", gender: "남", age: 24, positions: ["댄스"], concept: "청량", face: "강아지상" },
+  { name: "민서", group: "DRIPPIN", gender: "남", age: 22, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "알렉스", group: "DRIPPIN", gender: "남", age: 23, positions: ["보컬"], concept: "청량", face: "기타" },
+
+  // ===== TRENDZ =====
+  { name: "TZ윤규", group: "TRENDZ", gender: "남", age: 24, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "레온", group: "TRENDZ", gender: "남", age: 24, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "하빗", group: "TRENDZ", gender: "남", age: 23, positions: ["댄스"], concept: "카리스마", face: "강아지상" },
+  { name: "한국", group: "TRENDZ", gender: "남", age: 22, positions: ["랩"], concept: "카리스마", face: "강아지상" },
+  { name: "은일", group: "TRENDZ", gender: "남", age: 23, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+
+  // ===== DKB =====
+  { name: "희찬", group: "DKB", gender: "남", age: 27, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "룬", group: "DKB", gender: "남", age: 27, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "GK", group: "DKB", gender: "남", age: 25, positions: ["랩"], concept: "카리스마", face: "기타" },
+  { name: "DKB테오", group: "DKB", gender: "남", age: 25, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "D1", group: "DKB", gender: "남", age: 24, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "유쿠", group: "DKB", gender: "남", age: 23, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+
+  // ===== OMEGA X =====
+  { name: "재한", group: "OMEGA X", gender: "남", age: 30, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "효한", group: "OMEGA X", gender: "남", age: 30, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "OX세빈", group: "OMEGA X", gender: "남", age: 29, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "한겸", group: "OMEGA X", gender: "남", age: 29, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "태동", group: "OMEGA X", gender: "남", age: 28, positions: ["댄스"], concept: "카리스마", face: "강아지상" },
+  { name: "신영", group: "OMEGA X", gender: "남", age: 28, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "제현", group: "OMEGA X", gender: "남", age: 27, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "OX케빈", group: "OMEGA X", gender: "남", age: 27, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "정훈", group: "OMEGA X", gender: "남", age: 27, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "OX혁", group: "OMEGA X", gender: "남", age: 26, positions: ["댄스"], concept: "카리스마", face: "강아지상" },
+  { name: "예찬", group: "OMEGA X", gender: "남", age: 25, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+
+  // ===== TO1 =====
+  { name: "치훈", group: "TO1", gender: "남", age: 28, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "렌타", group: "TO1", gender: "남", age: 27, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "동건", group: "TO1", gender: "남", age: 26, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "지수", group: "TO1", gender: "남", age: 25, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "TO1재윤", group: "TO1", gender: "남", age: 24, positions: ["댄스"], concept: "청량", face: "강아지상" },
+  { name: "찬", group: "TO1", gender: "남", age: 24, positions: ["댄스"], concept: "청량", face: "강아지상" },
+  { name: "경호", group: "TO1", gender: "남", age: 24, positions: ["보컬"], concept: "청량", face: "강아지상" },
+
+  // ===== LUN8 =====
+  { name: "LUN8윤혁", group: "LUN8", gender: "남", age: 23, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "정우", group: "LUN8", gender: "남", age: 22, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "명재", group: "LUN8", gender: "남", age: 22, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "LUN8윤성", group: "LUN8", gender: "남", age: 21, positions: ["댄스"], concept: "청량", face: "강아지상" },
+  { name: "동율", group: "LUN8", gender: "남", age: 21, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "진호", group: "LUN8", gender: "남", age: 20, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "채민", group: "LUN8", gender: "남", age: 20, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "이안", group: "LUN8", gender: "남", age: 20, positions: ["보컬"], concept: "청량", face: "토끼상" },
+
+  // ===== ALL(H)OURS =====
+  { name: "윤상", group: "ALL(H)OURS", gender: "남", age: 24, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "강수", group: "ALL(H)OURS", gender: "남", age: 24, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "ALH우영", group: "ALL(H)OURS", gender: "남", age: 23, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "ALH민호", group: "ALL(H)OURS", gender: "남", age: 23, positions: ["댄스"], concept: "청량", face: "강아지상" },
+  { name: "동찬", group: "ALL(H)OURS", gender: "남", age: 22, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "다윤", group: "ALL(H)OURS", gender: "남", age: 22, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "시현", group: "ALL(H)OURS", gender: "남", age: 21, positions: ["보컬"], concept: "청량", face: "강아지상" },
+
+  // ===== TIOT =====
+  { name: "재훈", group: "TIOT", gender: "남", age: 23, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "정민", group: "TIOT", gender: "남", age: 23, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "수환", group: "TIOT", gender: "남", age: 22, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "하얀", group: "TIOT", gender: "남", age: 21, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "TIOT원빈", group: "TIOT", gender: "남", age: 21, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "TIOT영훈", group: "TIOT", gender: "남", age: 20, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "준하", group: "TIOT", gender: "남", age: 20, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "TIOT정훈", group: "TIOT", gender: "남", age: 19, positions: ["보컬"], concept: "청량", face: "토끼상" },
+
+  // ===== THE WIND =====
+  { name: "TW한빈", group: "THE WIND", gender: "남", age: 22, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "준영", group: "THE WIND", gender: "남", age: 21, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "하윤", group: "THE WIND", gender: "남", age: 21, positions: ["댄스"], concept: "청량", face: "강아지상" },
+  { name: "태민", group: "THE WIND", gender: "남", age: 20, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "TW현수", group: "THE WIND", gender: "남", age: 20, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "재우", group: "THE WIND", gender: "남", age: 19, positions: ["보컬"], concept: "청량", face: "토끼상" },
+
+  // ===== WEi =====
+  { name: "WEi동한", group: "WEi", gender: "남", age: 29, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "WEi준서", group: "WEi", gender: "남", age: 27, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "용하", group: "WEi", gender: "남", age: 25, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "요한", group: "WEi", gender: "남", age: 25, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "대현", group: "WEi", gender: "남", age: 24, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "WEi정훈", group: "WEi", gender: "남", age: 23, positions: ["보컬"], concept: "청량", face: "강아지상" },
+
+  // ===== AMPERS&ONE =====
+  { name: "정우", group: "AMPERS&ONE", gender: "남", age: 24, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "유주", group: "AMPERS&ONE", gender: "남", age: 23, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "카무덴", group: "AMPERS&ONE", gender: "남", age: 22, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "현우", group: "AMPERS&ONE", gender: "남", age: 22, positions: ["댄스"], concept: "청량", face: "강아지상" },
+  { name: "지웅", group: "AMPERS&ONE", gender: "남", age: 21, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "셔이치로", group: "AMPERS&ONE", gender: "남", age: 21, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "준", group: "AMPERS&ONE", gender: "남", age: 19, positions: ["보컬"], concept: "청량", face: "토끼상" },
+
+  // ===== nine.i =====
+  { name: "체이스", group: "nine.i", gender: "남", age: 28, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "벤", group: "nine.i", gender: "남", age: 27, positions: ["보컬"], concept: "카리스마", face: "기타" },
+  { name: "이안", group: "nine.i", gender: "남", age: 25, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "강민", group: "nine.i", gender: "남", age: 24, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "도훈", group: "nine.i", gender: "남", age: 22, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "유토", group: "nine.i", gender: "남", age: 22, positions: ["랩"], concept: "카리스마", face: "기타" },
+  { name: "리오", group: "nine.i", gender: "남", age: 22, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "현규", group: "nine.i", gender: "남", age: 21, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "스카이", group: "nine.i", gender: "남", age: 19, positions: ["보컬"], concept: "카리스마", face: "토끼상" },
+
+  // ===== BUS =====
+  { name: "준", group: "BUS", gender: "남", age: 21, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "BUS태민", group: "BUS", gender: "남", age: 20, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "지원", group: "BUS", gender: "남", age: 20, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "헌", group: "BUS", gender: "남", age: 19, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "BUS시온", group: "BUS", gender: "남", age: 19, positions: ["보컬"], concept: "청량", face: "토끼상" },
+
+  // ===== PLAVE (버추얼 아이돌) =====
+  { name: "예준", group: "PLAVE", gender: "남", age: 24, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "노아", group: "PLAVE", gender: "남", age: 23, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "벰비", group: "PLAVE", gender: "남", age: 22, positions: ["보컬"], concept: "청량", face: "토끼상" },
+  { name: "은호", group: "PLAVE", gender: "남", age: 21, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "하민", group: "PLAVE", gender: "남", age: 20, positions: ["보컬"], concept: "청량", face: "강아지상" },
+
+  // ===== LUCY (밴드) =====
+  { name: "최상엽", group: "LUCY", gender: "남", age: 28, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "신예찬", group: "LUCY", gender: "남", age: 27, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "조원상", group: "LUCY", gender: "남", age: 25, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "채현규", group: "LUCY", gender: "남", age: 26, positions: ["보컬"], concept: "청량", face: "강아지상" },
+
+  // ===== NU'EST =====
+  { name: "JR", group: "NU'EST", gender: "남", age: 31, positions: ["랩"], concept: "청량", face: "강아지상" },
+  { name: "아론", group: "NU'EST", gender: "남", age: 33, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "백호", group: "NU'EST", gender: "남", age: 31, positions: ["보컬"], concept: "청량", face: "기타" },
+  { name: "민현", group: "NU'EST", gender: "남", age: 31, positions: ["보컬"], concept: "청량", face: "기타" },
+  { name: "렌", group: "NU'EST", gender: "남", age: 31, positions: ["보컬"], concept: "청량", face: "토끼상" },
+
+  // ===== Block B =====
+  { name: "지코", group: "Block B", gender: "남", age: 34, positions: ["랩"], concept: "카리스마", face: "기타" },
+  { name: "박경", group: "Block B", gender: "남", age: 34, positions: ["랩"], concept: "카리스마", face: "강아지상" },
+  { name: "재효", group: "Block B", gender: "남", age: 36, positions: ["보컬"], concept: "카리스마", face: "기타" },
+  { name: "피오", group: "Block B", gender: "남", age: 33, positions: ["랩"], concept: "카리스마", face: "강아지상" },
+  { name: "비범", group: "Block B", gender: "남", age: 36, positions: ["댄스"], concept: "카리스마", face: "강아지상" },
+  { name: "유권", group: "Block B", gender: "남", age: 34, positions: ["댄스"], concept: "카리스마", face: "고양이상" },
+  { name: "BB태일", group: "Block B", gender: "남", age: 36, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+
+  // ===== VIXX =====
+  { name: "엔", group: "VIXX", gender: "남", age: 36, positions: ["댄스","보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "레오", group: "VIXX", gender: "남", age: 36, positions: ["보컬"], concept: "카리스마", face: "고양이상" },
+  { name: "켄", group: "VIXX", gender: "남", age: 34, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "라비", group: "VIXX", gender: "남", age: 33, positions: ["랩"], concept: "카리스마", face: "기타" },
+  { name: "VIXX혁", group: "VIXX", gender: "남", age: 31, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+
+  // ===== D-CRUNCH =====
+  { name: "현호", group: "D-CRUNCH", gender: "남", age: 28, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "민혁", group: "D-CRUNCH", gender: "남", age: 27, positions: ["랩"], concept: "카리스마", face: "기타" },
+  { name: "현우", group: "D-CRUNCH", gender: "남", age: 26, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "오빈", group: "D-CRUNCH", gender: "남", age: 25, positions: ["댄스"], concept: "카리스마", face: "강아지상" },
+  { name: "정", group: "D-CRUNCH", gender: "남", age: 25, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+
+  // ===== 1Z =====
+  { name: "재용", group: "1Z", gender: "남", age: 24, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "윤석", group: "1Z", gender: "남", age: 23, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "유노", group: "1Z", gender: "남", age: 22, positions: ["랩"], concept: "청량", face: "기타" },
+  { name: "준영", group: "1Z", gender: "남", age: 22, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "재한", group: "1Z", gender: "남", age: 21, positions: ["댄스"], concept: "청량", face: "강아지상" },
+  { name: "원진", group: "1Z", gender: "남", age: 20, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "현빈", group: "1Z", gender: "남", age: 18, positions: ["보컬"], concept: "청량", face: "토끼상" },
+
+  // ===== 솔로 (남자) =====
+  { name: "강다니엘", group: "솔로", gender: "남", age: 30, positions: ["댄스"], concept: "청량", face: "강아지상" },
+  { name: "박지훈", group: "솔로", gender: "남", age: 27, positions: ["댄스","보컬"], concept: "청량", face: "강아지상" },
+  { name: "김재환", group: "솔로", gender: "남", age: 30, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "옹성우", group: "솔로", gender: "남", age: 31, positions: ["보컬","댄스"], concept: "청량", face: "강아지상" },
+  { name: "박재범", group: "솔로", gender: "남", age: 39, positions: ["랩"], concept: "카리스마", face: "기타" },
+  { name: "에릭남", group: "솔로", gender: "남", age: 38, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "크러쉬", group: "솔로", gender: "남", age: 34, positions: ["보컬"], concept: "몽환", face: "강아지상" },
+  { name: "정세운", group: "솔로", gender: "남", age: 29, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "DEAN", group: "솔로", gender: "남", age: 34, positions: ["보컬"], concept: "몽환", face: "기타" },
+  { name: "호야", group: "솔로", gender: "남", age: 34, positions: ["댄스","랩"], concept: "카리스마", face: "기타" },
+
+  // ===== 소녀시대 =====
+  { name: "태연", group: "소녀시대", gender: "여", age: 37, positions: ["보컬"], concept: "청량", face: "고양이상" },
+  { name: "써니", group: "소녀시대", gender: "여", age: 37, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "티파니", group: "소녀시대", gender: "여", age: 37, positions: ["보컬"], concept: "청량", face: "고양이상" },
+  { name: "효연", group: "소녀시대", gender: "여", age: 37, positions: ["댄스"], concept: "청량", face: "강아지상" },
+  { name: "유리", group: "소녀시대", gender: "여", age: 37, positions: ["댄스"], concept: "청량", face: "고양이상" },
+  { name: "수영", group: "소녀시대", gender: "여", age: 36, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "윤아", group: "소녀시대", gender: "여", age: 36, positions: ["보컬"], concept: "청량", face: "토끼상" },
+  { name: "서현", group: "소녀시대", gender: "여", age: 35, positions: ["보컬"], concept: "청량", face: "강아지상" },
+
+  // ===== KARA =====
+  { name: "박규리", group: "KARA", gender: "여", age: 38, positions: ["보컬"], concept: "귀여움", face: "고양이상" },
+  { name: "한승연", group: "KARA", gender: "여", age: 38, positions: ["보컬"], concept: "귀여움", face: "강아지상" },
+  { name: "니콜", group: "KARA", gender: "여", age: 35, positions: ["랩"], concept: "귀여움", face: "기타" },
+  { name: "강지영", group: "KARA", gender: "여", age: 32, positions: ["보컬"], concept: "귀여움", face: "토끼상" },
+  { name: "허영지", group: "KARA", gender: "여", age: 31, positions: ["보컬"], concept: "귀여움", face: "강아지상" },
+
+  // ===== 2NE1 =====
+  { name: "CL", group: "2NE1", gender: "여", age: 35, positions: ["랩","댄스"], concept: "카리스마", face: "고양이상" },
+  { name: "산다라박", group: "2NE1", gender: "여", age: 42, positions: ["보컬"], concept: "카리스마", face: "토끼상" },
+  { name: "박봄", group: "2NE1", gender: "여", age: 42, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "공민지", group: "2NE1", gender: "여", age: 32, positions: ["댄스","랩"], concept: "카리스마", face: "고양이상" },
+
+  // ===== T-ara =====
+  { name: "함은정", group: "T-ara", gender: "여", age: 38, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "박효민", group: "T-ara", gender: "여", age: 37, positions: ["보컬"], concept: "청량", face: "고양이상" },
+  { name: "박지연", group: "T-ara", gender: "여", age: 33, positions: ["보컬"], concept: "청량", face: "고양이상" },
+  { name: "이큐리", group: "T-ara", gender: "여", age: 40, positions: ["보컬"], concept: "청량", face: "고양이상" },
+
+  // ===== Brown Eyed Girls =====
+  { name: "제아", group: "Brown Eyed Girls", gender: "여", age: 43, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "미료", group: "Brown Eyed Girls", gender: "여", age: 45, positions: ["랩"], concept: "카리스마", face: "기타" },
+  { name: "나르샤", group: "Brown Eyed Girls", gender: "여", age: 44, positions: ["보컬"], concept: "카리스마", face: "고양이상" },
+  { name: "가인", group: "Brown Eyed Girls", gender: "여", age: 39, positions: ["보컬"], concept: "카리스마", face: "고양이상" },
+
+  // ===== Wonder Girls =====
+  { name: "선예", group: "Wonder Girls", gender: "여", age: 37, positions: ["보컬"], concept: "귀여움", face: "강아지상" },
+  { name: "선미", group: "Wonder Girls", gender: "여", age: 34, positions: ["보컬","댄스"], concept: "귀여움", face: "고양이상" },
+  { name: "예은", group: "Wonder Girls", gender: "여", age: 37, positions: ["보컬"], concept: "귀여움", face: "강아지상" },
+  { name: "소희", group: "Wonder Girls", gender: "여", age: 34, positions: ["보컬"], concept: "귀여움", face: "강아지상" },
+  { name: "유빈", group: "Wonder Girls", gender: "여", age: 38, positions: ["랩"], concept: "귀여움", face: "강아지상" },
+
+  // ===== Apink =====
+  { name: "초롱", group: "Apink", gender: "여", age: 35, positions: ["보컬"], concept: "귀여움", face: "강아지상" },
+  { name: "보미", group: "Apink", gender: "여", age: 33, positions: ["보컬"], concept: "귀여움", face: "강아지상" },
+  { name: "정은지", group: "Apink", gender: "여", age: 33, positions: ["보컬"], concept: "귀여움", face: "토끼상" },
+  { name: "남주", group: "Apink", gender: "여", age: 31, positions: ["보컬"], concept: "귀여움", face: "토끼상" },
+  { name: "하영", group: "Apink", gender: "여", age: 30, positions: ["보컬"], concept: "귀여움", face: "강아지상" },
+
+  // ===== Oh My Girl =====
+  { name: "효정", group: "Oh My Girl", gender: "여", age: 32, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "OMG미미", group: "Oh My Girl", gender: "여", age: 31, positions: ["랩"], concept: "청량", face: "강아지상" },
+  { name: "유아", group: "Oh My Girl", gender: "여", age: 31, positions: ["보컬"], concept: "청량", face: "고양이상" },
+  { name: "승희", group: "Oh My Girl", gender: "여", age: 31, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "지호", group: "Oh My Girl", gender: "여", age: 31, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "비니", group: "Oh My Girl", gender: "여", age: 29, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "아린", group: "Oh My Girl", gender: "여", age: 27, positions: ["보컬"], concept: "청량", face: "토끼상" },
+
+  // ===== DREAMCATCHER =====
+  { name: "지유", group: "DREAMCATCHER", gender: "여", age: 32, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "수아", group: "DREAMCATCHER", gender: "여", age: 32, positions: ["댄스"], concept: "카리스마", face: "고양이상" },
+  { name: "시연", group: "DREAMCATCHER", gender: "여", age: 31, positions: ["보컬"], concept: "카리스마", face: "고양이상" },
+  { name: "한동", group: "DREAMCATCHER", gender: "여", age: 30, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "유현", group: "DREAMCATCHER", gender: "여", age: 28, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "다미", group: "DREAMCATCHER", gender: "여", age: 28, positions: ["랩"], concept: "카리스마", face: "고양이상" },
+  { name: "가현", group: "DREAMCATCHER", gender: "여", age: 26, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+
+  // ===== WJSN =====
+  { name: "보나", group: "WJSN", gender: "여", age: 31, positions: ["보컬"], concept: "몽환", face: "강아지상" },
+  { name: "엑시", group: "WJSN", gender: "여", age: 31, positions: ["랩"], concept: "몽환", face: "고양이상" },
+  { name: "설아", group: "WJSN", gender: "여", age: 31, positions: ["댄스"], concept: "몽환", face: "고양이상" },
+  { name: "수빈", group: "WJSN", gender: "여", age: 30, positions: ["보컬"], concept: "몽환", face: "토끼상" },
+  { name: "루다", group: "WJSN", gender: "여", age: 29, positions: ["보컬"], concept: "몽환", face: "강아지상" },
+  { name: "다원", group: "WJSN", gender: "여", age: 29, positions: ["보컬"], concept: "몽환", face: "강아지상" },
+  { name: "은서", group: "WJSN", gender: "여", age: 28, positions: ["보컬"], concept: "몽환", face: "강아지상" },
+  { name: "여름", group: "WJSN", gender: "여", age: 27, positions: ["보컬"], concept: "몽환", face: "강아지상" },
+  { name: "다영", group: "WJSN", gender: "여", age: 26, positions: ["보컬"], concept: "몽환", face: "토끼상" },
+  { name: "연정", group: "WJSN", gender: "여", age: 28, positions: ["보컬"], concept: "몽환", face: "강아지상" },
+  { name: "선의", group: "WJSN", gender: "여", age: 30, positions: ["보컬"], concept: "몽환", face: "강아지상" },
+  { name: "미기", group: "WJSN", gender: "여", age: 28, positions: ["댄스"], concept: "몽환", face: "고양이상" },
+  { name: "성소", group: "WJSN", gender: "여", age: 27, positions: ["댄스"], concept: "몽환", face: "강아지상" },
+
+  // ===== DIA =====
+  { name: "은채", group: "DIA", gender: "여", age: 31, positions: ["보컬"], concept: "귀여움", face: "강아지상" },
+  { name: "DIA채연", group: "DIA", gender: "여", age: 29, positions: ["보컬"], concept: "귀여움", face: "강아지상" },
+  { name: "주은", group: "DIA", gender: "여", age: 28, positions: ["보컬"], concept: "귀여움", face: "강아지상" },
+  { name: "예빈", group: "DIA", gender: "여", age: 29, positions: ["보컬"], concept: "귀여움", face: "토끼상" },
+  { name: "DIA소미", group: "DIA", gender: "여", age: 28, positions: ["보컬"], concept: "귀여움", face: "강아지상" },
+  { name: "솜이", group: "DIA", gender: "여", age: 27, positions: ["보컬"], concept: "귀여움", face: "강아지상" },
+  { name: "은진", group: "DIA", gender: "여", age: 29, positions: ["랩"], concept: "귀여움", face: "기타" },
+
+  // ===== LABOUM =====
+  { name: "솔빈", group: "LABOUM", gender: "여", age: 32, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "지엔", group: "LABOUM", gender: "여", age: 30, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "해인", group: "LABOUM", gender: "여", age: 27, positions: ["보컬"], concept: "청량", face: "토끼상" },
+  { name: "유정", group: "LABOUM", gender: "여", age: 31, positions: ["보컬"], concept: "청량", face: "강아지상" },
+
+  // ===== LIGHTSUM =====
+  { name: "상아", group: "LIGHTSUM", gender: "여", age: 22, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "초원", group: "LIGHTSUM", gender: "여", age: 23, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "나연", group: "LIGHTSUM", gender: "여", age: 21, positions: ["보컬"], concept: "청량", face: "토끼상" },
+  { name: "휘안", group: "LIGHTSUM", gender: "여", age: 19, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "유진", group: "LIGHTSUM", gender: "여", age: 19, positions: ["보컬"], concept: "청량", face: "강아지상" },
+
+  // ===== Cherry Bullet =====
+  { name: "해윤", group: "Cherry Bullet", gender: "여", age: 26, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "유주", group: "Cherry Bullet", gender: "여", age: 25, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "보라", group: "Cherry Bullet", gender: "여", age: 24, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "지원", group: "Cherry Bullet", gender: "여", age: 23, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "레미", group: "Cherry Bullet", gender: "여", age: 21, positions: ["보컬"], concept: "청량", face: "토끼상" },
+
+  // ===== Rocket Punch =====
+  { name: "RP연희", group: "Rocket Punch", gender: "여", age: 25, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "RP수윤", group: "Rocket Punch", gender: "여", age: 24, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "쥬리", group: "Rocket Punch", gender: "여", age: 25, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "윤경", group: "Rocket Punch", gender: "여", age: 23, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "소희", group: "Rocket Punch", gender: "여", age: 23, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "다현", group: "Rocket Punch", gender: "여", age: 22, positions: ["보컬"], concept: "청량", face: "토끼상" },
+
+  // ===== Saturday =====
+  { name: "주연", group: "Saturday", gender: "여", age: 26, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "민서", group: "Saturday", gender: "여", age: 25, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "유키", group: "Saturday", gender: "여", age: 25, positions: ["댄스"], concept: "청량", face: "강아지상" },
+  { name: "하늘", group: "Saturday", gender: "여", age: 24, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "선하", group: "Saturday", gender: "여", age: 24, positions: ["보컬"], concept: "청량", face: "토끼상" },
+
+  // ===== Kep1er =====
+  { name: "최유진", group: "Kep1er", gender: "여", age: 25, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "샤오팅", group: "Kep1er", gender: "여", age: 24, positions: ["댄스"], concept: "청량", face: "기타" },
+  { name: "마시로", group: "Kep1er", gender: "여", age: 24, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "채현", group: "Kep1er", gender: "여", age: 23, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "다연", group: "Kep1er", gender: "여", age: 22, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "히카루", group: "Kep1er", gender: "여", age: 22, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "영은", group: "Kep1er", gender: "여", age: 22, positions: ["보컬"], concept: "청량", face: "토끼상" },
+  { name: "예서", group: "Kep1er", gender: "여", age: 20, positions: ["보컬"], concept: "청량", face: "강아지상" },
+
+  // ===== VIVIZ =====
+  { name: "은하", group: "VIVIZ", gender: "여", age: 29, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "신비", group: "VIVIZ", gender: "여", age: 28, positions: ["댄스"], concept: "청량", face: "고양이상" },
+  { name: "엄지", group: "VIVIZ", gender: "여", age: 27, positions: ["보컬"], concept: "청량", face: "강아지상" },
+
+  // ===== BBGirls =====
+  { name: "은지", group: "BBGirls", gender: "여", age: 33, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "유정", group: "BBGirls", gender: "여", age: 32, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "BB유나", group: "BBGirls", gender: "여", age: 33, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "민영", group: "BBGirls", gender: "여", age: 31, positions: ["랩"], concept: "청량", face: "강아지상" },
+
+  // ===== gugudan =====
+  { name: "나영", group: "gugudan", gender: "여", age: 31, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "gugu미미", group: "gugudan", gender: "여", age: 31, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "세정", group: "gugudan", gender: "여", age: 30, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "샐리", group: "gugudan", gender: "여", age: 27, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "혜연", group: "gugudan", gender: "여", age: 26, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "gugu미나", group: "gugudan", gender: "여", age: 27, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "하나", group: "gugudan", gender: "여", age: 26, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "소이", group: "gugudan", gender: "여", age: 24, positions: ["보컬"], concept: "청량", face: "토끼상" },
+  { name: "해빈", group: "gugudan", gender: "여", age: 24, positions: ["보컬"], concept: "청량", face: "강아지상" },
+
+  // ===== Lovelyz =====
+  { name: "베이비소울", group: "Lovelyz", gender: "여", age: 34, positions: ["랩"], concept: "귀여움", face: "강아지상" },
+  { name: "지애", group: "Lovelyz", gender: "여", age: 33, positions: ["보컬"], concept: "귀여움", face: "강아지상" },
+  { name: "지수", group: "Lovelyz", gender: "여", age: 32, positions: ["보컬"], concept: "귀여움", face: "강아지상" },
+  { name: "미주", group: "Lovelyz", gender: "여", age: 36, positions: ["댄스"], concept: "귀여움", face: "강아지상" },
+  { name: "케이", group: "Lovelyz", gender: "여", age: 31, positions: ["보컬"], concept: "귀여움", face: "강아지상" },
+  { name: "진", group: "Lovelyz", gender: "여", age: 30, positions: ["보컬"], concept: "귀여움", face: "강아지상" },
+  { name: "수정", group: "Lovelyz", gender: "여", age: 29, positions: ["보컬"], concept: "귀여움", face: "강아지상" },
+  { name: "예인", group: "Lovelyz", gender: "여", age: 26, positions: ["보컬"], concept: "귀여움", face: "토끼상" },
+
+  // ===== AOA =====
+  { name: "초아", group: "AOA", gender: "여", age: 36, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "AOA지민", group: "AOA", gender: "여", age: 35, positions: ["랩"], concept: "카리스마", face: "고양이상" },
+  { name: "AOA유나", group: "AOA", gender: "여", age: 34, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "혜정", group: "AOA", gender: "여", age: 33, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "AOA민아", group: "AOA", gender: "여", age: 32, positions: ["댄스"], concept: "카리스마", face: "고양이상" },
+  { name: "설현", group: "AOA", gender: "여", age: 31, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "찬미", group: "AOA", gender: "여", age: 30, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+
+  // ===== After School =====
+  { name: "가희", group: "After School", gender: "여", age: 46, positions: ["댄스","보컬"], concept: "카리스마", face: "기타" },
+  { name: "베카", group: "After School", gender: "여", age: 38, positions: ["랩"], concept: "카리스마", face: "기타" },
+  { name: "정아", group: "After School", gender: "여", age: 43, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "주연", group: "After School", gender: "여", age: 39, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "유이", group: "After School", gender: "여", age: 38, positions: ["댄스"], concept: "카리스마", face: "강아지상" },
+  { name: "AS레이나", group: "After School", gender: "여", age: 37, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "나나", group: "After School", gender: "여", age: 35, positions: ["랩"], concept: "카리스마", face: "고양이상" },
+  { name: "리지", group: "After School", gender: "여", age: 34, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "가은", group: "After School", gender: "여", age: 32, positions: ["댄스"], concept: "카리스마", face: "강아지상" },
+
+  // ===== MOMOLAND =====
+  { name: "혜빈", group: "MOMOLAND", gender: "여", age: 29, positions: ["랩"], concept: "청량", face: "강아지상" },
+  { name: "제인", group: "MOMOLAND", gender: "여", age: 27, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "ML나윤", group: "MOMOLAND", gender: "여", age: 26, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "주이", group: "MOMOLAND", gender: "여", age: 26, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "아인", group: "MOMOLAND", gender: "여", age: 26, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "낸시", group: "MOMOLAND", gender: "여", age: 25, positions: ["보컬"], concept: "청량", face: "토끼상" },
+
+  // ===== 4MINUTE =====
+  { name: "남지현", group: "4MINUTE", gender: "여", age: 36, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "허가윤", group: "4MINUTE", gender: "여", age: 36, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "김현아", group: "4MINUTE", gender: "여", age: 34, positions: ["랩","댄스"], concept: "카리스마", face: "고양이상" },
+  { name: "전지윤", group: "4MINUTE", gender: "여", age: 35, positions: ["랩"], concept: "카리스마", face: "기타" },
+  { name: "권소현", group: "4MINUTE", gender: "여", age: 32, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+
+  // ===== EXID =====
+  { name: "솔지", group: "EXID", gender: "여", age: 37, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "LE", group: "EXID", gender: "여", age: 35, positions: ["랩"], concept: "카리스마", face: "기타" },
+  { name: "하니", group: "EXID", gender: "여", age: 34, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "혜린", group: "EXID", gender: "여", age: 33, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "정화", group: "EXID", gender: "여", age: 31, positions: ["댄스"], concept: "카리스마", face: "고양이상" },
+
+  // ===== UNIS =====
+  { name: "준화", group: "UNIS", gender: "여", age: 23, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "현주", group: "UNIS", gender: "여", age: 22, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "겔리", group: "UNIS", gender: "여", age: 22, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "유나", group: "UNIS", gender: "여", age: 21, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "엘리시아", group: "UNIS", gender: "여", age: 20, positions: ["보컬"], concept: "청량", face: "기타" },
+  { name: "나나", group: "UNIS", gender: "여", age: 20, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "코토코", group: "UNIS", gender: "여", age: 19, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "서원", group: "UNIS", gender: "여", age: 18, positions: ["보컬"], concept: "청량", face: "토끼상" },
+
+  // ===== ICHILLIN =====
+  { name: "이초", group: "ICHILLIN", gender: "여", age: 22, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "예진", group: "ICHILLIN", gender: "여", age: 21, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "정하", group: "ICHILLIN", gender: "여", age: 21, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "주아", group: "ICHILLIN", gender: "여", age: 20, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "초원", group: "ICHILLIN", gender: "여", age: 20, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "다은", group: "ICHILLIN", gender: "여", age: 19, positions: ["보컬"], concept: "청량", face: "토끼상" },
+
+  // ===== Young Posse =====
+  { name: "선혜", group: "Young Posse", gender: "여", age: 22, positions: ["보컬"], concept: "카리스마", face: "고양이상" },
+  { name: "재은", group: "Young Posse", gender: "여", age: 21, positions: ["랩"], concept: "카리스마", face: "기타" },
+  { name: "도은", group: "Young Posse", gender: "여", age: 21, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "야영", group: "Young Posse", gender: "여", age: 19, positions: ["랩"], concept: "카리스마", face: "기타" },
+  { name: "지애나", group: "Young Posse", gender: "여", age: 18, positions: ["보컬"], concept: "카리스마", face: "토끼상" },
+
+  // ===== ARTMS =====
+  { name: "희진", group: "ARTMS", gender: "여", age: 26, positions: ["보컬"], concept: "몽환", face: "강아지상" },
+  { name: "하슬", group: "ARTMS", gender: "여", age: 29, positions: ["보컬"], concept: "몽환", face: "강아지상" },
+  { name: "김립", group: "ARTMS", gender: "여", age: 27, positions: ["보컬"], concept: "몽환", face: "고양이상" },
+  { name: "진솔", group: "ARTMS", gender: "여", age: 29, positions: ["보컬"], concept: "몽환", face: "기타" },
+  { name: "최리", group: "ARTMS", gender: "여", age: 25, positions: ["보컬"], concept: "몽환", face: "강아지상" },
+
+  // ===== LIMELIGHT =====
+  { name: "민지", group: "LIMELIGHT", gender: "여", age: 21, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "안나", group: "LIMELIGHT", gender: "여", age: 20, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "예원", group: "LIMELIGHT", gender: "여", age: 19, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "버니", group: "LIMELIGHT", gender: "여", age: 19, positions: ["보컬"], concept: "청량", face: "토끼상" },
+
+  // ===== LOOSSEMBLE =====
+  { name: "현진", group: "LOOSSEMBLE", gender: "여", age: 26, positions: ["보컬"], concept: "몽환", face: "고양이상" },
+  { name: "여진", group: "LOOSSEMBLE", gender: "여", age: 23, positions: ["보컬"], concept: "몽환", face: "강아지상" },
+  { name: "비비", group: "LOOSSEMBLE", gender: "여", age: 30, positions: ["보컬"], concept: "몽환", face: "강아지상" },
+  { name: "이브", group: "LOOSSEMBLE", gender: "여", age: 26, positions: ["보컬"], concept: "몽환", face: "고양이상" },
+  { name: "올리비아", group: "LOOSSEMBLE", gender: "여", age: 25, positions: ["보컬"], concept: "몽환", face: "기타" },
+
+  // ===== tripleS =====
+  { name: "tS세연", group: "tripleS", gender: "여", age: 22, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "tS혜린", group: "tripleS", gender: "여", age: 23, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "tS지우", group: "tripleS", gender: "여", age: 22, positions: ["댄스"], concept: "청량", face: "강아지상" },
+  { name: "tS채연", group: "tripleS", gender: "여", age: 21, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "tS유연", group: "tripleS", gender: "여", age: 24, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "tS소민", group: "tripleS", gender: "여", age: 19, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "tS나경", group: "tripleS", gender: "여", age: 23, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "tS유빈", group: "tripleS", gender: "여", age: 20, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "카에데", group: "tripleS", gender: "여", age: 23, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "tS다현", group: "tripleS", gender: "여", age: 19, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "코토네", group: "tripleS", gender: "여", age: 21, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "tS연지", group: "tripleS", gender: "여", age: 20, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "니엔", group: "tripleS", gender: "여", age: 22, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "tS소현", group: "tripleS", gender: "여", age: 20, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "신유", group: "tripleS", gender: "여", age: 19, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "마유", group: "tripleS", gender: "여", age: 20, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "린", group: "tripleS", gender: "여", age: 19, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "주빈", group: "tripleS", gender: "여", age: 23, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "하연", group: "tripleS", gender: "여", age: 18, positions: ["보컬"], concept: "청량", face: "토끼상" },
+  { name: "tS시온", group: "tripleS", gender: "여", age: 18, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "tS채원", group: "tripleS", gender: "여", age: 18, positions: ["보컬"], concept: "청량", face: "토끼상" },
+  { name: "설린", group: "tripleS", gender: "여", age: 21, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "서아", group: "tripleS", gender: "여", age: 19, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "tS지연", group: "tripleS", gender: "여", age: 19, positions: ["보컬"], concept: "청량", face: "강아지상" },
+
+  // ===== Pink Fantasy =====
+  { name: "새미", group: "Pink Fantasy", gender: "여", age: 28, positions: ["보컬"], concept: "몽환", face: "강아지상" },
+  { name: "라비", group: "Pink Fantasy", gender: "여", age: 28, positions: ["보컬"], concept: "몽환", face: "고양이상" },
+  { name: "헤니", group: "Pink Fantasy", gender: "여", age: 27, positions: ["보컬"], concept: "몽환", face: "강아지상" },
+  { name: "예나", group: "Pink Fantasy", gender: "여", age: 27, positions: ["보컬"], concept: "몽환", face: "강아지상" },
+  { name: "다회", group: "Pink Fantasy", gender: "여", age: 24, positions: ["댄스"], concept: "몽환", face: "강아지상" },
+
+  // ===== LIPHIM =====
+  { name: "유리", group: "LIPHIM", gender: "여", age: 23, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "소하", group: "LIPHIM", gender: "여", age: 22, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "채은", group: "LIPHIM", gender: "여", age: 21, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "지유", group: "LIPHIM", gender: "여", age: 20, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "효정", group: "LIPHIM", gender: "여", age: 19, positions: ["보컬"], concept: "청량", face: "토끼상" },
+
+  // ===== MAVE =====
+  { name: "시우", group: "MAVE", gender: "여", age: 23, positions: ["보컬"], concept: "카리스마", face: "고양이상" },
+  { name: "제나", group: "MAVE", gender: "여", age: 22, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "타이라", group: "MAVE", gender: "여", age: 21, positions: ["랩"], concept: "카리스마", face: "기타" },
+  { name: "마티", group: "MAVE", gender: "여", age: 20, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+
+  // ===== ALICE =====
+  { name: "유경", group: "ALICE", gender: "여", age: 27, positions: ["보컬"], concept: "몽환", face: "강아지상" },
+  { name: "카린", group: "ALICE", gender: "여", age: 26, positions: ["보컬"], concept: "몽환", face: "강아지상" },
+  { name: "소희", group: "ALICE", gender: "여", age: 24, positions: ["댄스"], concept: "몽환", face: "강아지상" },
+  { name: "채정", group: "ALICE", gender: "여", age: 23, positions: ["보컬"], concept: "몽환", face: "토끼상" },
+  { name: "연제", group: "ALICE", gender: "여", age: 22, positions: ["보컬"], concept: "몽환", face: "강아지상" },
+
+  // ===== CSR =====
+  { name: "CSR유나", group: "CSR", gender: "여", age: 22, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "금민", group: "CSR", gender: "여", age: 22, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "시현", group: "CSR", gender: "여", age: 22, positions: ["댄스"], concept: "청량", face: "강아지상" },
+  { name: "수아", group: "CSR", gender: "여", age: 21, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "예인", group: "CSR", gender: "여", age: 20, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "두나", group: "CSR", gender: "여", age: 19, positions: ["보컬"], concept: "청량", face: "토끼상" },
+
+  // ===== PURPLE KISS =====
+  { name: "박지은", group: "PURPLE KISS", gender: "여", age: 26, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "나고은", group: "PURPLE KISS", gender: "여", age: 24, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "도시", group: "PURPLE KISS", gender: "여", age: 22, positions: ["랩"], concept: "카리스마", face: "고양이상" },
+  { name: "이레", group: "PURPLE KISS", gender: "여", age: 22, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "유키", group: "PURPLE KISS", gender: "여", age: 22, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "채인", group: "PURPLE KISS", gender: "여", age: 22, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "스완", group: "PURPLE KISS", gender: "여", age: 20, positions: ["댄스"], concept: "카리스마", face: "토끼상" },
+
+  // ===== WOO!AH! =====
+  { name: "우연", group: "WOO!AH!", gender: "여", age: 24, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "WA나나", group: "WOO!AH!", gender: "여", age: 23, positions: ["랩"], concept: "청량", face: "강아지상" },
+  { name: "소라", group: "WOO!AH!", gender: "여", age: 23, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "루시", group: "WOO!AH!", gender: "여", age: 23, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "WA민서", group: "WOO!AH!", gender: "여", age: 22, positions: ["보컬"], concept: "청량", face: "토끼상" },
+
+  // ===== PIXY =====
+  { name: "엘라", group: "PIXY", gender: "여", age: 25, positions: ["보컬"], concept: "몽환", face: "고양이상" },
+  { name: "롤라", group: "PIXY", gender: "여", age: 24, positions: ["보컬"], concept: "몽환", face: "강아지상" },
+  { name: "PX수아", group: "PIXY", gender: "여", age: 24, positions: ["보컬"], concept: "몽환", face: "강아지상" },
+  { name: "디아", group: "PIXY", gender: "여", age: 23, positions: ["보컬"], concept: "몽환", face: "강아지상" },
+  { name: "린", group: "PIXY", gender: "여", age: 22, positions: ["댄스"], concept: "몽환", face: "고양이상" },
+  { name: "다즐링", group: "PIXY", gender: "여", age: 22, positions: ["보컬"], concept: "몽환", face: "강아지상" },
+
+  // ===== H1-KEY =====
+  { name: "서이", group: "H1-KEY", gender: "여", age: 24, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "리이나", group: "H1-KEY", gender: "여", age: 22, positions: ["보컬"], concept: "청량", face: "기타" },
+  { name: "휘서", group: "H1-KEY", gender: "여", age: 20, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "옐", group: "H1-KEY", gender: "여", age: 20, positions: ["보컬"], concept: "청량", face: "토끼상" },
+
+  // ===== QWER =====
+  { name: "초단", group: "QWER", gender: "여", age: 22, positions: ["보컬"], concept: "청량", face: "고양이상" },
+  { name: "히나", group: "QWER", gender: "여", age: 26, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "마젠타", group: "QWER", gender: "여", age: 27, positions: ["보컬"], concept: "청량", face: "고양이상" },
+  { name: "시연", group: "QWER", gender: "여", age: 20, positions: ["보컬"], concept: "청량", face: "토끼상" },
+
+  // ===== Lapillus =====
+  { name: "샨티", group: "Lapillus", gender: "여", age: 21, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "샤나", group: "Lapillus", gender: "여", age: 20, positions: ["랩"], concept: "청량", face: "기타" },
+  { name: "윤크리스", group: "Lapillus", gender: "여", age: 21, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "하은", group: "Lapillus", gender: "여", age: 18, positions: ["보컬"], concept: "청량", face: "토끼상" },
+
+  // ===== CLASS:y =====
+  { name: "보은", group: "CLASS:y", gender: "여", age: 23, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "형서", group: "CLASS:y", gender: "여", age: 22, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "리원", group: "CLASS:y", gender: "여", age: 21, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "선유", group: "CLASS:y", gender: "여", age: 21, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "원", group: "CLASS:y", gender: "여", age: 20, positions: ["댄스"], concept: "청량", face: "강아지상" },
+  { name: "CL채원", group: "CLASS:y", gender: "여", age: 19, positions: ["보컬"], concept: "청량", face: "토끼상" },
+
+  // ===== BUSTERS =====
+  { name: "민지원", group: "BUSTERS", gender: "여", age: 24, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "채연", group: "BUSTERS", gender: "여", age: 23, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "혜리", group: "BUSTERS", gender: "여", age: 22, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "지원", group: "BUSTERS", gender: "여", age: 22, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "수아", group: "BUSTERS", gender: "여", age: 20, positions: ["보컬"], concept: "청량", face: "토끼상" },
+
+  // ===== X:IN =====
+  { name: "노바", group: "X:IN", gender: "여", age: 26, positions: ["보컬"], concept: "카리스마", face: "고양이상" },
+  { name: "아리아", group: "X:IN", gender: "여", age: 23, positions: ["보컬"], concept: "카리스마", face: "기타" },
+  { name: "한나", group: "X:IN", gender: "여", age: 22, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "니즈", group: "X:IN", gender: "여", age: 20, positions: ["랩"], concept: "카리스마", face: "기타" },
+
+  // ===== VCHA =====
+  { name: "카밀라", group: "VCHA", gender: "여", age: 20, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "KG", group: "VCHA", gender: "여", age: 18, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "렉시", group: "VCHA", gender: "여", age: 17, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "사바나", group: "VCHA", gender: "여", age: 16, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "케일리", group: "VCHA", gender: "여", age: 16, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "크리스틴", group: "VCHA", gender: "여", age: 15, positions: ["보컬"], concept: "청량", face: "토끼상" },
+
+  // ===== Bling Bling =====
+  { name: "혜용", group: "Bling Bling", gender: "여", age: 23, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "아리", group: "Bling Bling", gender: "여", age: 22, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "채린", group: "Bling Bling", gender: "여", age: 22, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "아릴", group: "Bling Bling", gender: "여", age: 21, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "조은", group: "Bling Bling", gender: "여", age: 21, positions: ["보컬"], concept: "청량", face: "토끼상" },
+
+  // ===== HEARTS2HEARTS =====
+  { name: "H2H아현", group: "HEARTS2HEARTS", gender: "여", age: 19, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "카르멘", group: "HEARTS2HEARTS", gender: "여", age: 19, positions: ["보컬"], concept: "청량", face: "기타" },
+  { name: "스텔라", group: "HEARTS2HEARTS", gender: "여", age: 18, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "유하", group: "HEARTS2HEARTS", gender: "여", age: 18, positions: ["댄스"], concept: "청량", face: "강아지상" },
+  { name: "준", group: "HEARTS2HEARTS", gender: "여", age: 18, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "이안", group: "HEARTS2HEARTS", gender: "여", age: 17, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "지우", group: "HEARTS2HEARTS", gender: "여", age: 17, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "소윤", group: "HEARTS2HEARTS", gender: "여", age: 16, positions: ["보컬"], concept: "청량", face: "토끼상" },
+
+  // ===== MEOVV =====
+  { name: "수인", group: "MEOVV", gender: "여", age: 19, positions: ["보컬"], concept: "카리스마", face: "고양이상" },
+  { name: "안나", group: "MEOVV", gender: "여", age: 18, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "나린", group: "MEOVV", gender: "여", age: 18, positions: ["댄스"], concept: "카리스마", face: "고양이상" },
+  { name: "엘라", group: "MEOVV", gender: "여", age: 17, positions: ["랩"], concept: "카리스마", face: "기타" },
+  { name: "가원", group: "MEOVV", gender: "여", age: 17, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+
+  // ===== IS:SUE =====
+  { name: "리에", group: "IS:SUE", gender: "여", age: 19, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "이즈나", group: "IS:SUE", gender: "여", age: 18, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "이로하", group: "IS:SUE", gender: "여", age: 17, positions: ["보컬"], concept: "청량", face: "고양이상" },
+  { name: "유키히", group: "IS:SUE", gender: "여", age: 16, positions: ["보컬"], concept: "청량", face: "토끼상" },
+
+  // ===== VVUP =====
+  { name: "서영", group: "VVUP", gender: "여", age: 21, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "예나", group: "VVUP", gender: "여", age: 20, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "노아", group: "VVUP", gender: "여", age: 20, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "릴리", group: "VVUP", gender: "여", age: 19, positions: ["보컬"], concept: "청량", face: "토끼상" },
+
+  // ===== ALL DAY PROJECT =====
+  { name: "애니", group: "ALL DAY PROJECT", gender: "여", age: 20, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "베일리", group: "ALL DAY PROJECT", gender: "여", age: 20, positions: ["보컬"], concept: "카리스마", face: "기타" },
+  { name: "타잔", group: "ALL DAY PROJECT", gender: "여", age: 19, positions: ["랩"], concept: "카리스마", face: "고양이상" },
+  { name: "우찬", group: "ALL DAY PROJECT", gender: "여", age: 19, positions: ["댄스"], concept: "카리스마", face: "강아지상" },
+  { name: "추딩", group: "ALL DAY PROJECT", gender: "여", age: 18, positions: ["보컬"], concept: "카리스마", face: "토끼상" },
+
+  // ===== IZNA =====
+  { name: "정은", group: "IZNA", gender: "여", age: 21, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "지윤", group: "IZNA", gender: "여", age: 20, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "마이", group: "IZNA", gender: "여", age: 20, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "코토코", group: "IZNA", gender: "여", age: 19, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "사라", group: "IZNA", gender: "여", age: 19, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "지민", group: "IZNA", gender: "여", age: 19, positions: ["랩"], concept: "청량", face: "고양이상" },
+  { name: "새비", group: "IZNA", gender: "여", age: 18, positions: ["보컬"], concept: "청량", face: "토끼상" },
+
+  // ===== ME:I =====
+  { name: "스즈", group: "ME:I", gender: "여", age: 27, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "모모나", group: "ME:I", gender: "여", age: 24, positions: ["댄스"], concept: "청량", face: "강아지상" },
+  { name: "미우", group: "ME:I", gender: "여", age: 23, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "코코로", group: "ME:I", gender: "여", age: 23, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "란", group: "ME:I", gender: "여", age: 23, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "케이코", group: "ME:I", gender: "여", age: 23, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "츠즈미", group: "ME:I", gender: "여", age: 23, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "리논", group: "ME:I", gender: "여", age: 22, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "아야네", group: "ME:I", gender: "여", age: 21, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "시즈쿠", group: "ME:I", gender: "여", age: 19, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "미라이", group: "ME:I", gender: "여", age: 18, positions: ["보컬"], concept: "청량", face: "토끼상" },
+
+  // ===== NiziU =====
+  { name: "마코", group: "NiziU", gender: "여", age: 25, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "리오", group: "NiziU", gender: "여", age: 24, positions: ["댄스"], concept: "청량", face: "고양이상" },
+  { name: "마야", group: "NiziU", gender: "여", age: 24, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "NU리쿠", group: "NiziU", gender: "여", age: 24, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "아야카", group: "NiziU", gender: "여", age: 23, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "마유카", group: "NiziU", gender: "여", age: 23, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "리마", group: "NiziU", gender: "여", age: 22, positions: ["랩"], concept: "청량", face: "고양이상" },
+  { name: "미이히", group: "NiziU", gender: "여", age: 22, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "니나", group: "NiziU", gender: "여", age: 21, positions: ["보컬"], concept: "청량", face: "토끼상" },
+
+  // ===== XG =====
+  { name: "주린", group: "XG", gender: "여", age: 23, positions: ["랩"], concept: "카리스마", face: "기타" },
+  { name: "치사", group: "XG", gender: "여", age: 23, positions: ["보컬"], concept: "카리스마", face: "고양이상" },
+  { name: "히나타", group: "XG", gender: "여", age: 23, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "하비", group: "XG", gender: "여", age: 23, positions: ["랩"], concept: "카리스마", face: "기타" },
+  { name: "주리아", group: "XG", gender: "여", age: 22, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "코코나", group: "XG", gender: "여", age: 22, positions: ["댄스"], concept: "카리스마", face: "강아지상" },
+  { name: "XG마야", group: "XG", gender: "여", age: 22, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+
+  // ===== KATSEYE =====
+  { name: "라라", group: "KATSEYE", gender: "여", age: 18, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "마논", group: "KATSEYE", gender: "여", age: 22, positions: ["댄스"], concept: "카리스마", face: "기타" },
+  { name: "메간", group: "KATSEYE", gender: "여", age: 21, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "소피아", group: "KATSEYE", gender: "여", age: 19, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "다니엘라", group: "KATSEYE", gender: "여", age: 19, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "윤채", group: "KATSEYE", gender: "여", age: 18, positions: ["보컬"], concept: "카리스마", face: "토끼상" },
+
+  // ===== BLACKSWAN =====
+  { name: "파투", group: "BLACKSWAN", gender: "여", age: 31, positions: ["랩"], concept: "카리스마", face: "기타" },
+  { name: "엔비", group: "BLACKSWAN", gender: "여", age: 27, positions: ["보컬"], concept: "카리스마", face: "기타" },
+  { name: "스리야", group: "BLACKSWAN", gender: "여", age: 23, positions: ["보컬"], concept: "카리스마", face: "기타" },
+  { name: "가비", group: "BLACKSWAN", gender: "여", age: 27, positions: ["보컬"], concept: "카리스마", face: "기타" },
+  { name: "케일라", group: "BLACKSWAN", gender: "여", age: 24, positions: ["랩"], concept: "카리스마", face: "기타" },
+
+  // ===== PURPLE BECK =====
+  { name: "라연", group: "PURPLE BECK", gender: "여", age: 23, positions: ["보컬"], concept: "몽환", face: "강아지상" },
+  { name: "리연", group: "PURPLE BECK", gender: "여", age: 22, positions: ["보컬"], concept: "몽환", face: "강아지상" },
+  { name: "리유", group: "PURPLE BECK", gender: "여", age: 21, positions: ["보컬"], concept: "몽환", face: "강아지상" },
+  { name: "잼", group: "PURPLE BECK", gender: "여", age: 21, positions: ["댄스"], concept: "몽환", face: "고양이상" },
+  { name: "단", group: "PURPLE BECK", gender: "여", age: 20, positions: ["보컬"], concept: "몽환", face: "강아지상" },
+  { name: "사야", group: "PURPLE BECK", gender: "여", age: 19, positions: ["보컬"], concept: "몽환", face: "토끼상" },
+
+  // ===== TRI.BE =====
+  { name: "송선", group: "TRI.BE", gender: "여", age: 24, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "켈리", group: "TRI.BE", gender: "여", age: 23, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "지아", group: "TRI.BE", gender: "여", age: 23, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "현빈", group: "TRI.BE", gender: "여", age: 22, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "진하", group: "TRI.BE", gender: "여", age: 22, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "TB소은", group: "TRI.BE", gender: "여", age: 21, positions: ["댄스"], concept: "청량", face: "강아지상" },
+  { name: "미레", group: "TRI.BE", gender: "여", age: 21, positions: ["보컬"], concept: "청량", face: "토끼상" },
+
+  // ===== BOTOPASS =====
+  { name: "지유", group: "BOTOPASS", gender: "여", age: 23, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "안나", group: "BOTOPASS", gender: "여", age: 22, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "예린", group: "BOTOPASS", gender: "여", age: 22, positions: ["랩"], concept: "청량", face: "기타" },
+  { name: "마요", group: "BOTOPASS", gender: "여", age: 21, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "지젤", group: "BOTOPASS", gender: "여", age: 20, positions: ["보컬"], concept: "청량", face: "토끼상" },
+
+  // ===== 솔로 (여자) =====
+  { name: "IU", group: "솔로", gender: "여", age: 33, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "청하", group: "솔로", gender: "여", age: 30, positions: ["보컬","댄스"], concept: "카리스마", face: "고양이상" },
+  { name: "헤이즈", group: "솔로", gender: "여", age: 35, positions: ["보컬"], concept: "몽환", face: "강아지상" },
+  { name: "BoA", group: "솔로", gender: "여", age: 40, positions: ["보컬","댄스"], concept: "카리스마", face: "고양이상" },
+  { name: "효린", group: "솔로", gender: "여", age: 36, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "이하이", group: "솔로", gender: "여", age: 30, positions: ["보컬"], concept: "몽환", face: "기타" },
+  { name: "백예린", group: "솔로", gender: "여", age: 29, positions: ["보컬"], concept: "몽환", face: "강아지상" },
+  { name: "BIBI", group: "솔로", gender: "여", age: 28, positions: ["보컬"], concept: "카리스마", face: "고양이상" },
+  { name: "에일리", group: "솔로", gender: "여", age: 37, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "권은비", group: "솔로", gender: "여", age: 31, positions: ["보컬","댄스"], concept: "카리스마", face: "강아지상" },
+  { name: "조유리", group: "솔로", gender: "여", age: 26, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "최예나", group: "솔로", gender: "여", age: 27, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "김민주", group: "솔로", gender: "여", age: 25, positions: ["보컬"], concept: "청량", face: "토끼상" },
+  { name: "이채연", group: "솔로", gender: "여", age: 26, positions: ["댄스"], concept: "카리스마", face: "강아지상" },
+  { name: "강혜원", group: "솔로", gender: "여", age: 27, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "전소미", group: "솔로", gender: "여", age: 25, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "이효리", group: "솔로", gender: "여", age: 47, positions: ["보컬"], concept: "카리스마", face: "고양이상" },
+  { name: "엠버", group: "솔로", gender: "여", age: 34, positions: ["랩"], concept: "카리스마", face: "기타" },
+  { name: "루나", group: "솔로", gender: "여", age: 33, positions: ["보컬"], concept: "카리스마", face: "강아지상" },
+  { name: "수지", group: "솔로", gender: "여", age: 32, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "소유", group: "솔로", gender: "여", age: 34, positions: ["보컬"], concept: "몽환", face: "강아지상" },
+  { name: "임나영", group: "솔로", gender: "여", age: 31, positions: ["보컬"], concept: "청량", face: "강아지상" },
+  { name: "Chuu", group: "솔로", gender: "여", age: 27, positions: ["보컬"], concept: "귀여움", face: "강아지상" },
+  { name: "Yves", group: "솔로", gender: "여", age: 29, positions: ["보컬"], concept: "카리스마", face: "고양이상" },
+  { name: "Go Won", group: "솔로", gender: "여", age: 26, positions: ["보컬"], concept: "몽환", face: "강아지상" },
+  { name: "크리스탈", group: "솔로", gender: "여", age: 32, positions: ["보컬"], concept: "카리스마", face: "고양이상" },
+  { name: "이수현", group: "AKMU", gender: "여", age: 27, positions: ["보컬"], concept: "청량", face: "강아지상" }
+];
+
+/* ============================================================
+ * 필터 상태 & 로직
+ * ============================================================ */
+const state = {
+  query: "",
+  gender: new Set(),
+  position: new Set(),
+  concept: new Set(),
+  face: new Set()
+};
+
+const conceptClass = {
+  카리스마: "charisma",
+  귀여움: "cute",
+  청량: "fresh",
+  몽환: "dreamy"
+};
+
+const grid = document.getElementById("grid");
+const countEl = document.getElementById("count");
+const searchEl = document.getElementById("search");
+const resetBtn = document.getElementById("reset");
+
+function matches(idol) {
+  if (state.query) {
+    const q = state.query.toLowerCase();
+    if (
+      !idol.name.toLowerCase().includes(q) &&
+      !idol.group.toLowerCase().includes(q)
+    )
+      return false;
+  }
+  if (state.gender.size && !state.gender.has(idol.gender)) return false;
+  if (state.position.size) {
+    const hasAny = idol.positions.some((p) => state.position.has(p));
+    if (!hasAny) return false;
+  }
+  if (state.concept.size && !state.concept.has(idol.concept)) return false;
+  if (state.face.size && !state.face.has(idol.face)) return false;
+  return true;
+}
+
+function render() {
+  const filtered = IDOLS.filter(matches);
+  countEl.textContent = filtered.length;
+
+  if (filtered.length === 0) {
+    grid.innerHTML = `
+      <div class="empty">
+        <div class="emoji">🥲</div>
+        <div>조건에 맞는 아이돌이 없어요. 필터를 조금 풀어보세요.</div>
+      </div>`;
+    return;
+  }
+
+  grid.innerHTML = filtered
+    .map((i) => {
+      const initial = i.name.charAt(0);
+      const cls = conceptClass[i.concept] || "fresh";
+      const genderCls = i.gender === "남" ? "gender-m" : "gender-f";
+      const positions = i.positions
+        .map((p) => `<span class="tag">${p}</span>`)
+        .join("");
+      return `
+        <div class="card">
+          <div class="thumb ${cls}">${initial}</div>
+          <div class="body">
+            <div class="name-row">
+              <span class="name">${i.name}</span>
+              <span class="age">${i.age}세</span>
+            </div>
+            <div class="group">${i.group}</div>
+            <div class="tags">
+              <span class="tag ${genderCls}">${i.gender === "남" ? "남자" : "여자"}</span>
+              ${positions}
+              <span class="tag point">${i.concept}</span>
+              <span class="tag">${i.face}</span>
+            </div>
+          </div>
+        </div>`;
+    })
+    .join("");
+}
+
+/* ============================================================
+ * 이벤트 바인딩
+ * ============================================================ */
+document.querySelectorAll(".filter-row").forEach((row) => {
+  const groupKey = row.dataset.group;
+  row.querySelectorAll(".chip").forEach((chip) => {
+    chip.addEventListener("click", () => {
+      const value = chip.dataset.value;
+      const set = state[groupKey];
+      if (set.has(value)) {
+        set.delete(value);
+        chip.classList.remove("active");
+      } else {
+        set.add(value);
+        chip.classList.add("active");
+      }
+      render();
+    });
+  });
+});
+
+searchEl.addEventListener("input", (e) => {
+  state.query = e.target.value.trim();
+  render();
+});
+
+resetBtn.addEventListener("click", () => {
+  state.query = "";
+  state.gender.clear();
+  state.position.clear();
+  state.concept.clear();
+  state.face.clear();
+  searchEl.value = "";
+  document.querySelectorAll(".chip.active").forEach((c) =>
+    c.classList.remove("active")
+  );
+  render();
+});
+
+render();
+</script>
+</body>
+</html>
