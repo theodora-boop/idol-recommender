@@ -279,7 +279,7 @@
 <header>
   <span class="badge">IDOL RECOMMENDER</span>
   <h1>당신 취향의 아이돌, 어디 있을까?</h1>
-  <p>성별 · 포지션 · 그룹 컨셉 · 얼굴상으로 골라보세요. K-POP 활동 멤버 1031명(보이그룹 531 · 걸그룹 500)이 들어있어요.</p>
+  <p>성별 · 포지션 · 그룹 컨셉 · 얼굴상 · 나이대로 골라보세요. K-POP 활동 멤버 1031명(보이그룹 531 · 걸그룹 500)이 들어있어요.</p>
 </header>
 
 <section class="filter-wrap">
@@ -317,6 +317,13 @@
       <button class="chip" data-value="고양이상">고양이상</button>
       <button class="chip" data-value="토끼상">토끼상</button>
       <button class="chip" data-value="기타">기타</button>
+    </div>
+    <div class="filter-row" data-group="age">
+      <span class="label">나이대</span>
+      <button class="chip" data-value="10대">10대</button>
+      <button class="chip" data-value="20대">20대</button>
+      <button class="chip" data-value="30대">30대</button>
+      <button class="chip" data-value="40대+">40대+</button>
     </div>
   </div>
 
@@ -1702,8 +1709,16 @@ const state = {
   gender: new Set(),
   position: new Set(),
   concept: new Set(),
-  face: new Set()
+  face: new Set(),
+  age: new Set()
 };
+
+function ageBucket(a) {
+  if (a < 20) return "10대";
+  if (a < 30) return "20대";
+  if (a < 40) return "30대";
+  return "40대+";
+}
 
 const conceptClass = {
   카리스마: "charisma",
@@ -1733,6 +1748,7 @@ function matches(idol) {
   }
   if (state.concept.size && !state.concept.has(idol.concept)) return false;
   if (state.face.size && !state.face.has(idol.face)) return false;
+  if (state.age.size && !state.age.has(ageBucket(idol.age))) return false;
   return true;
 }
 
@@ -1810,6 +1826,7 @@ resetBtn.addEventListener("click", () => {
   state.position.clear();
   state.concept.clear();
   state.face.clear();
+  state.age.clear();
   searchEl.value = "";
   document.querySelectorAll(".chip.active").forEach((c) =>
     c.classList.remove("active")
